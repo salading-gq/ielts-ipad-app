@@ -525,6 +525,27 @@ function vRec(w){var P=vState();return P.words[w]||(P.words[w]={lv:0,due:dayKey(
 function vEntry(w){var i=WINDEX[w];return i===undefined?{w:w,p:'',d:'',e:''}:BANK[i];}
 function vToday(){return getDayPlan(state,dayKey());}
 function vAllWords(){return BANK.map(function(b){return b.w;});}
+var vAutoSay=(function(){try{return localStorage.getItem('vAutoSay')!=='0';}catch(e){return true;}})();
+function vToggleAuto(){
+  vAutoSay=!vAutoSay;
+  try{localStorage.setItem('vAutoSay',vAutoSay?'1':'0');}catch(e){}
+  if(vAutoSay && TTS2 && TTS2.ready===false) TTS2.init();
+  if(vAutoSay){ speakWord('Ready'); }
+  try{renderVocab();}catch(e){}
+}
+/* 翻卡/切词时按开关自动朗读 */
+var _vLastCard='';
+function vAutoSayCurrent(){
+  if(!vAutoSay) return;
+  try{
+    var list=vCardList;
+    if(!list||!list.length) return;
+    var w=list[vCardIdx||0];
+    if(!w||w===_vLastCard) return;
+    _vLastCard=w;
+    speakWord(w);
+  }catch(e){}
+}
 function renderVocab(){
   var box=document.getElementById('vocabBox'); if(!box) return;
   try{ vRender(box); }catch(err){ box.innerHTML='<div class="hint">词汇加载出错：'+String(err&&err.message||err)+'</div>'; }
@@ -546,12 +567,18 @@ function vRender(box){
    + '<button class="btn sm" onclick="vStartRev()">开始复习('+todayReviewQueue(state).length+')</button>'
    + '<button class="btn sm" onclick="vSetMode(\'list\')">全部词表</button>'
    + '<button class="btn sm" onclick="vSetMode(\'spell\')">拼写练习</button>'
+   + '<button class="btn sm'+(vAutoSay?' on':'')+'" id="vAutoBtn" onclick="vToggleAuto()">'+(vAutoSay?'🔊自动朗读:开':'🔇自动朗读:关')+'</button>'
    + '</div></div>';
   h+='<div style="margin-top:12px"><span class="back" onclick="vBack()">\u2039 返回词汇主页</span></div>';
   if(vMode==='card') h+=vCardHTML(d);
   else if(vMode==='list') h+=vListHTML();
   else h+=vSpellHTML();
   box.innerHTML=h;
+  setTimeout(function(){ try{ vAutoSayCurrent(); }catch(e){} },80);
+  setTimeout(function(){
+    var b=document.getElementById('vBigWord');
+    if(b && !b.__tts){ b.__tts=1; b.addEventListener('click',function(ev){ speakWord(this,ev,this.textContent.trim()); }); }
+  },80);
 }
 function vCardHTML(){
   var list=vCardList; if(!list||!list.length) return '<div class="card hint">暂无单词，点“学新词”或“开始复习”。</div>';
@@ -568,9 +595,17 @@ function vCardHTML(){
    + '</div></div>';
 }
 var vCardList=[], vModeName='浏览';
+/* 卡片大单词：整块点击即发音（与听力一致） */
+setTimeout(function(){
+  var b=document.getElementById('vBigWord');
+  if(b && !b.__tts){
+    b.__tts=1;
+    b.addEventListener('click',function(){ speakWord(this,event,b.textContent.trim()); });
+  }
+},0);
 function vCardBody(e,r){
   return '<div style="text-align:center;padding:18px 0">'
-   + '<div style="font-size:34px;font-weight:700">'+e.w+'</div>'
+   + '<div id="vBigWord" style="font-size:34px;font-weight:700;cursor:pointer" title="点击朗读">'+e.w+'</div>'
    + '<div class="hint">'+ (e.p||'') +' · 熟练度 '+(r.lv||0)+'/5 · 下次复习 '+(r.due||'-')+'</div>'
    + '<div style="margin-top:12px;font-size:17px">'+(e.d||'')+'</div>'
    + (e.e?'<div class="hint" style="margin-top:8px">'+e.e.replace(new RegExp('('+e.w+')','ig'),'<b class="word-hl">$1</b>')+'</div>':'')
@@ -618,8 +653,10 @@ function vListHTML(){
      return '<span class="chip '+(vFilter===a[0]?'on':'')+'" onclick="vSetFilter(\''+a[0]+'\')">'+a[1]+'</span>';}).join('')
    +'</div><div class="hint">共 '+arr.length+' 词</div>';
   page.forEach(function(w){var e=vEntry(w),r=P.words[w]||{};
-    h+='<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between">'
-     +'<b>'+w+'</b><span class="hint">'+(r.lv||0)+'★ '+(r.due||'')+'</span></div>'
+    var _safe=String(w).replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+    h+='<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px">'
+     +'<b style="cursor:pointer" title="点击朗读" onclick="speakWord(this,event,&quot;'+_safe+'&quot;)">🔊 '+w+'</b>'
+     +'<span class="hint">'+(r.lv||0)+'★ '+(r.due||'')+'</span></div>'
      +'<div class="hint">'+(e.p||'')+' '+(e.d||'')+'</div></div>';});
   h+='<div style="display:flex;justify-content:space-between;margin-top:10px">'
    +'<button class="btn sm" onclick="vListPage=Math.max(0,vListPage-1);renderVocab()">上一页</button>'
@@ -1091,29 +1128,6 @@ function addWord(w,sent){
 function removeWord(i){state.words.splice(i,1);save();renderWords();}
 function clearWords(){if(confirm('确定清空生词本？')){state.words=[];save();renderWords();}}
 function setWordNote(i,v){state.words[i].note=v;save();}
-function speakWord(a,b){
-  /* 兼容两种调用: speakWord('word') 与 speakWord(btn,event,'word') */
-  var w = (typeof a==='string') ? a : b;
-  if(w && typeof w==='object') w = w.w || w.word || '';
-  if(typeof w!=='string' || !w) { toast('暂无可朗读内容'); return; }
-  w = w.replace(/^[^A-Za-z]+|[^A-Za-z]+$/g,'');
-  if(!w) { toast('暂无可朗读内容'); return; }
-  var done=false;
-  try{
-    if(!('speechSynthesis' in window)){ toast('当前浏览器不支持朗读'); return; }
-    var vs = speechSynthesis.getVoices()||[];
-    var u = new SpeechSynthesisUtterance(w);
-    u.lang='en-GB'; u.rate=.85; u.pitch=1; u.volume=1;
-    var pick = vs.filter(function(v){return /en-GB/i.test(v.lang);})[0]
-           || vs.filter(function(v){return /^en/i.test(v.lang);})[0];
-    if(pick) u.voice=pick;
-    u.onstart=function(){done=true;};
-    u.onerror=function(){ if(!done) toast('朗读失败：请在iPad设置→辅助功能→语音内容中开启“朗读所选内容”'); };
-    speechSynthesis.cancel();
-    setTimeout(function(){ try{ speechSynthesis.speak(u); }catch(e){} },60);
-    setTimeout(function(){ if(!done) toast('若没声音：请确认iPad未静音，并在Safari中允许播放'); },1200);
-  }catch(e){ toast('当前设备不支持朗读'); }
-}
 function lookupWord(w){
   const url='https://dict.youdao.com/result?word='+encodeURIComponent(w)+'&lang=en';
   window.open(url,'_blank');
@@ -1225,9 +1239,14 @@ function exportWords(){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['雅思生词本\n\n'+txt],{type:'text/plain;charset=utf-8'}));a.download='雅思生词本.txt';a.click();
 }
 function toast(msg){
-  const t=document.createElement('div');t.className='toast';t.textContent=msg;
-  document.body.appendChild(t);requestAnimationFrame(()=>t.classList.add('show'));
-  setTimeout(()=>{t.classList.remove('show');setTimeout(()=>t.remove(),250);},1400);
+  try{
+    if(!document || !document.body || !document.createElement) return;
+    const t=document.createElement('div');t.className='toast';t.textContent=msg;
+    document.body.appendChild(t);
+    const show=function(){ try{ t.classList&&t.classList.add('show'); }catch(e){} };
+    if(typeof requestAnimationFrame==='function') requestAnimationFrame(show); else setTimeout(show,10);
+    setTimeout(function(){ try{ t.classList&&t.classList.remove('show'); setTimeout(function(){ try{ t.remove&&t.remove(); }catch(e){} },250); }catch(e){} },1400);
+  }catch(e){ /* toast 永不抛异常，避免拖垮调用方 */ }
 }
 
 /* 在原文中标记已收藏生词 */
@@ -1287,7 +1306,7 @@ var TTS = {
     return (t || '').split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean);
   }
 };
-if ('speechSynthesis' in window) { TTS.init(); try{ speechSynthesis.getVoices(); }catch(e){} }
+if ('speechSynthesis' in window) { TTS.init(); try{ TTS2.init(); }catch(e){} }
 /* 任意首次点击时预热语音引擎，解决iOS首次点朗读无声 */
 (function(){var f=function(){try{speechSynthesis.getVoices();}catch(e){};document.removeEventListener('touchstart',f);document.removeEventListener('click',f);};document.addEventListener('touchstart',f,{once:true});document.addEventListener('click',f,{once:true});})();
 
@@ -1514,6 +1533,170 @@ initDate();renderListenW();renderReadW();renderWrite();renderSpeak();
 document.getElementById('aiSwitch').classList.toggle('on',state.ai);
 if(state.ai)document.getElementById('apiBox').classList.remove('hidden');
 ['apiUrl','apiKey','apiModel'].forEach(k=>{const el=document.getElementById(k);if(el)el.value=state[k]||'';el&&el.addEventListener('change',()=>state[k]=el.value.trim(),save);});
+
+/* ===== TTS2 发音引擎 ===== */
+/* ============================================================
+   TTS2 · 健壮发音引擎（专为 iOS Safari / 主屏幕 PWA 设计）
+   解决：① setTimeout 丢失用户手势 ② voices 异步加载 ③ 静音开关
+   ============================================================ */
+var TTS2 = {
+  voices: [],
+  voice: null,
+  ready: false,
+  unlocked: false,
+  _lastOk: 0,
+  init: function () {
+    if (!('speechSynthesis' in window)) return;
+    var self = this;
+    var load = function () {
+      self.voices = speechSynthesis.getVoices() || [];
+      self.voice = self.pick();
+      self.ready = self.voices.length > 0;
+    };
+    load();
+    try { speechSynthesis.onvoiceschanged = load; } catch (e) {}
+    // iOS：多次尝试拉取 voices
+    var n = 0;
+    var t = setInterval(function () {
+      load(); n++;
+      if (self.ready || n > 10) clearInterval(t);
+    }, 250);
+  },
+  pick: function () {
+    var v = this.voices;
+    if (!v || !v.length) return null;
+    return v.filter(function (x) { return /en-GB/i.test(x.lang); })[0]
+        || v.filter(function (x) { return /en-US/i.test(x.lang); })[0]
+        || v.filter(function (x) { return /^en/i.test(x.lang); })[0]
+        || null;
+  },
+  /* iOS 需要一次“手势内”的真实 speak 来解锁音频通道 */
+  unlock: function () {
+    if (this.unlocked || !('speechSynthesis' in window)) return;
+    try {
+      var u = new SpeechSynthesisUtterance(' ');
+      u.volume = 0; u.rate = 1;
+      speechSynthesis.speak(u);
+      this.unlocked = true;
+    } catch (e) {}
+  },
+  /* 核心朗读：同步调用，不套 setTimeout，保住用户手势 */
+  speak: function (text, opt) {
+    opt = opt || {};
+    var self = this;
+    if (!text) return false;
+    if (!('speechSynthesis' in window)) {
+      if (opt.onFail) opt.onFail('nosupport');
+      return false;
+    }
+    try {
+      speechSynthesis.cancel();
+    } catch (e) {}
+    var u = new SpeechSynthesisUtterance(String(text));
+    var v = this.voice || this.pick();
+    // voices 尚未就绪时不阻塞，交给系统默认嗓音
+    if (v) { u.voice = v; u.lang = v.lang; }
+    else { u.lang = 'en-GB'; }
+    u.rate = opt.rate != null ? opt.rate : 0.85;
+    u.pitch = 1;
+    u.volume = 1;
+    var finished = false;
+    u.onstart = function () { finished = true; self.unlocked = true; self._lastOk = Date.now(); if (opt.onstart) opt.onstart(); };
+    u.onend = function () { if (opt.onend) opt.onend(); };
+    u.onerror = function (ev) {
+      if (!finished && opt.onFail) opt.onFail(ev && ev.error ? ev.error : 'error');
+    };
+    try {
+      speechSynthesis.speak(u);
+    } catch (e) {
+      if (opt.onFail) opt.onFail('throw');
+      return false;
+    }
+    // iOS 偶发“吞掉”第一次 speak：短延时补一次（仍在手势链近侧）
+    var self2 = this;
+    setTimeout(function () {
+      if (!finished && (Date.now() - self2._lastOk) > 900) {
+        try {
+          speechSynthesis.cancel();
+          var u2 = new SpeechSynthesisUtterance(String(text));
+          if (v) { u2.voice = v; u2.lang = v.lang; } else { u2.lang = 'en-GB'; }
+          u2.rate = opt.rate != null ? opt.rate : 0.85;
+          u2.volume = 1;
+          speechSynthesis.speak(u2);
+        } catch (e) {}
+      }
+    }, 420);
+    return true;
+  },
+  stop: function () { try { speechSynthesis.cancel(); } catch (e) {} }
+};
+
+/* 首次任意触摸解锁音频（iOS 硬性要求） */
+(function () {
+  if (!('speechSynthesis' in window)) return;
+  function h() {
+    try { TTS2.unlock(); TTS2.init(); } catch (e) {}
+    document.removeEventListener('touchstart', h, true);
+    document.removeEventListener('click', h, true);
+    document.removeEventListener('touchend', h, true);
+  }
+  document.addEventListener('touchstart', h, true);
+  document.addEventListener('click', h, true);
+  document.addEventListener('touchend', h, true);
+})();
+
+/* ============================================================
+   统一朗读入口：speakWord
+   兼容 speakWord('word') / speakWord(btn, event, 'word')
+   ============================================================ */
+var _spFailAt = 0;
+function speakWord(a, b, c) {
+  var w = a;
+  if (typeof a !== 'string' && !(a && typeof a==='object' && (a.w||a.word))) { w = c != null ? c : b; }
+  if (a && typeof a==='object' && !b && c==null && (a.w||a.word)) w = a.w||a.word;
+  if (w && typeof w === 'object') w = w.w || w.word || '';
+  if (typeof w !== 'string') w = String(w || '');
+  // 先解码 HTML 实体（&quot; &#39; &amp; 等），再清洗首尾非字母字符
+  try {
+    var _d = String(w);
+    if (_d.indexOf('&') >= 0) {
+      var _ta = document.createElement('textarea');
+      _ta.innerHTML = _d;
+      _d = _ta.value;
+    }
+    w = _d;
+  } catch (e) {}
+  w = String(w).replace(/^[^A-Za-z'’.-]+|[^A-Za-z'’.-]+$/g, '').trim();
+  if (!w) { if (window.toast) toast('暂无可朗读内容'); return false; }
+
+  // 阻止按钮自身点击冒泡造成重复触发
+  if (b && b.stopPropagation) { try { b.stopPropagation(); } catch (e) {} }
+
+  if (!('speechSynthesis' in window)) {
+    if (window.toast) toast('当前浏览器不支持朗读，请用 Safari 打开');
+    return false;
+  }
+  // 注意：不要因 voices 尚未异步加载完(TTS2.ready=false)而放弃朗读
+  try{ if (!TTS2.ready) TTS2.init(); }catch(e){}
+
+  return TTS2.speak(w, {
+    rate: 0.8,
+    onFail: function (err) {
+      var now = Date.now();
+      if (now - _spFailAt < 2500) return;   // 防刷屏
+      _spFailAt = now;
+      if (window.toast) {
+        if (err === 'not-allowed' || err === 'interrupted') {
+          toast('请再点一次🔊（iOS需先允许播放）');
+        } else {
+          toast('没声音？检查①侧边静音键②设置→辅助功能→语音内容→朗读所选内容');
+        }
+      }
+    }
+  });
+}
+function stopSpeak() { try { TTS2.stop(); } catch (e) {} }
+
 </script>
 </body>
 </html>
