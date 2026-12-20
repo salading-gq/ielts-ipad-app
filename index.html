@@ -388,6 +388,7 @@ document.getElementById('tabs').addEventListener('click',e=>{
   if(t.dataset.v==='progress')renderHistory();
   if(t.dataset.v==='wrongbook')renderWrong();
   if(t.dataset.v==='words'){renderWords();closeWordPop();}
+  if(t.dataset.v==='vocab'){try{renderVocab();}catch(err){console.error('vocab',err);var b=document.getElementById('vocabBox');if(b)b.innerHTML='<div class="card muted">词汇模块加载出错：'+err.message+'</div>';}}
   updateWrongBadge();
   if(t.dataset.v==='home'){document.getElementById('stDone').textContent=state.done;if(state.scores.length){const a=state.scores.reduce((x,y)=>x+y,0)/state.scores.length;document.getElementById('stAvg').textContent=a.toFixed(1);}}
 });
