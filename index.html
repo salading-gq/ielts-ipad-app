@@ -168,6 +168,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;fl
 .sel-bar{position:fixed;z-index:99;background:#0b1220;border:1px solid var(--line);border-radius:10px;padding:5px 8px;display:flex;gap:6px;align-items:center;box-shadow:var(--shadow);font-size:12px}
 .sel-bar b{color:var(--gold);max-width:90px;overflow:hidden;text-overflow:ellipsis}
 .sel-bar button{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:7px;padding:4px 7px;font-size:11px;cursor:pointer}
+.sent{padding:6px 8px;border-radius:6px;cursor:pointer}.sent.on{background:rgba(96,120,255,.15);color:#ffe9a8}.ratechip{font-size:12px;padding:4px 10px;border-radius:14px;border:1px solid var(--line);color:var(--sub);cursor:pointer;background:var(--card2);margin:0 4px}.ratechip.on{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent}
 .word-pop{position:fixed;z-index:98;width:250px;background:#0b1220;border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:var(--shadow);font-size:12px}
 .wp-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.wp-head b{color:var(--gold);font-size:15px}.wp-x{background:none;border:none;color:var(--sub);cursor:pointer}
 .wp-note{color:var(--ok);margin-bottom:4px}.wp-sent{color:var(--sub);font-style:italic;margin-bottom:6px;line-height:1.5}
@@ -199,6 +200,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;fl
     <div class="tab" data-v="reading">📖 阅读</div>
     <div class="tab" data-v="writing">✍️ 写作</div>
     <div class="tab" data-v="speaking">🎤 口语</div>
+    <div class="tab" data-v="vocab">📚 词汇</div>
     <div class="tab" data-v="progress">📊 记录</div>
     <div class="tab" data-v="words">📒 生词本</div>
     <div class="tab" data-v="wrongbook">📕 错题本</div>
@@ -270,6 +272,12 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;fl
   <div class="view hidden" id="v-speaking">
     <span class="back" onclick="go('home')">‹ 返回</span>
     <div id="speakBox"></div>
+  </div>
+
+  <!-- VOCAB -->
+  <div class="view hidden" id="v-vocab">
+    <span class="back" onclick="go(\'home\')">‹ 返回</span>
+    <div id="vocabBox"></div>
   </div>
 
   <!-- PROGRESS -->
@@ -464,33 +472,7 @@ const SPEAK=[
 
 /* ============ 听力 ============ */
 let lIdx=0,lAns=[];
-function renderListen(){
-  const box=document.getElementById('listenBox');
-  if(lIdx>=LISTEN.length){return listenDone();}
-  const it=LISTEN[lIdx];
-  box.innerHTML=`
-   <div class="q-head"><span class="q-num">听力 · 第 ${lIdx+1}/${LISTEN.length} 题</span><span class="muted">${it.audio.split('·')[0].trim()}</span></div>
-   <div class="progress"><i style="width:${lIdx/LISTEN.length*100}%"></i></div>
-   <div class="card">
-     <div class="audio-bar">
-       <div class="play" onclick="this.textContent='🔊'">▶</div>
-       <div><b style="font-size:13px">${it.audio}</b><div class="muted">点击播放（Demo 用文字稿代替音频）</div></div>
-     </div>
-     <details style="margin-bottom:12px"><summary class="muted" style="cursor:pointer">📄 查看听力原文</summary>
-       <div class="passage" style="margin-top:8px">${it.script}</div></details>
-     <div class="q-text">Q${lIdx+1}. ${it.q}</div>
-     ${it.type==='fill'
-        ?`<input class="fill-input" id="lFill" placeholder="输入你听到的答案…">`
-        :`<div class="options">${it.options.map((o,i)=>`<div class="opt" data-i="${i}" onclick="selOpt(this)"><span class="k">${'ABCD'[i]}</span><span>${o}</span></div>`).join('')}</div>`}
-     <div class="btn-row" style="margin-top:14px">
-       <button class="btn" onclick="checkListen()">提交批改</button>
-       ${lIdx<LISTEN.length-1?`<button class="btn ghost" onclick="lIdx++;renderListen()">跳过</button>`:''}<button class="btn ghost" onclick="redoOne('听力')">🎲 随机练</button>
-     </div>
-     <div id="lRes"></div>
-   </div>`;
-  window._sel=null;
-}
-function selOpt(el){document.querySelectorAll('#listenBox .opt').forEach(o=>o.classList.remove('sel'));el.classList.add('sel');window._sel=+el.dataset.i;}
+/* renderListen 由增强包提供 */function selOpt(el){document.querySelectorAll('#listenBox .opt').forEach(o=>o.classList.remove('sel'));el.classList.add('sel');window._sel=+el.dataset.i;}
 function checkListen(){
   const it=LISTEN[lIdx];let ok=false;
   if(it.type==='fill'){const v=document.getElementById('lFill').value.trim().toLowerCase();ok=it.accept.some(a=>v===a.toLowerCase()||v.includes(a.toLowerCase()));}
@@ -637,31 +619,7 @@ function showEssayResult(r,words){
 
 /* ============ 口语（AI 评分） ============ */
 let sIdx=0,recording=false;
-function renderSpeak(){
-  const box=document.getElementById('speakBox');
-  const it=SPEAK[sIdx];
-  box.innerHTML=`
-   <div class="q-head"><span class="q-num">口语 · ${it.part}</span><span class="muted">${sIdx+1}/${SPEAK.length}</span></div>
-   <div class="card">
-     <div id="speakTimer"></div>
-     <div class="q-text">🗣️ ${it.q}</div>
-     <div class="mic-area">
-       <div class="mic" id="mic" onclick="toggleRec()">🎤</div>
-       <div class="muted" id="recTip">点击开始录音（Demo 模拟转写）</div>
-     </div>
-     <div class="transcript" id="transcript">你的回答转写将显示在这里…</div>
-     <div class="wordcount" id="swc"></div>
-     <div class="btn-row" style="margin-top:12px">
-       <button class="btn" onclick="scoreSpeak()">✨ AI 评分</button>
-       ${sIdx<SPEAK.length-1?`<button class="btn ghost" onclick="sIdx++;renderSpeak()">换一题</button>`:''}
-     </div>
-     <div id="sRes"></div>
-   </div>`;
-  if(it.part.indexOf('Part 2')>=0)Timer.mount('speakTimer',120,'Part 2 作答 2:00',60,'准备 1:00');
-  else if(it.part.indexOf('Part 1')>=0)Timer.mount('speakTimer',60,'Part 1 作答 1:00');
-  else Timer.mount('speakTimer',90,'Part 3 作答 1:30');
-}
-function toggleRec(){
+/* renderSpeak 由增强包提供 */function toggleRec(){
   const mic=document.getElementById('mic'),tip=document.getElementById('recTip'),tr=document.getElementById('transcript');
   recording=!recording;
   mic.classList.toggle('rec',recording);mic.textContent=recording?'⏹':'🎤';
@@ -874,7 +832,7 @@ function lookupWord(w){
   window.open(url,'_blank');
 }
 // 安全高亮：基于原始 HTML 缓存整段重建，每段只处理一次，不会在已拆分节点上反复嵌套
-const _hlCache=new WeakMap();
+let _hlCache=new WeakMap();  // 用 let，便于安全重置
 const _hlSig={v:-1};
 function markWordsIn(root){
   if(!root)return;
@@ -987,11 +945,492 @@ function toast(msg){
 
 /* 在原文中标记已收藏生词 */
 const _rr0=renderRead,_rl0=renderListen;
-const _clearHl=()=>{_hlCache.clear();delete (document.getElementById("readBox")||{}).dataset;delete (document.getElementById("listenBox")||{}).dataset;};
+const _clearHl=()=>{try{_hlCache=new WeakMap();}catch(e){}try{delete (document.getElementById("readBox")||{}).dataset;}catch(e){}try{delete (document.getElementById("listenBox")||{}).dataset;}catch(e){}};
 function renderReadW(){_rr0();setTimeout(()=>markWordsIn(document.getElementById('readBox')),0);}
 function renderListenW(){_rl0();_clearHl();setTimeout(()=>markWordsIn(document.getElementById("listenBox")),0);}
 
 /* init */
+/* ============================================================
+   IELTS Master 功能增强包
+   1) 听力：真实 TTS 语音播放（可调语速/重听/逐句）
+   2) 口语：真实录音（MediaRecorder）+ 真实语音识别（Web Speech）
+   3) 词汇学习：词书/背词卡/拼写练习
+   ============================================================ */
+
+/* ========== 通用：TTS 语音引擎 ========== */
+var TTS = {
+  voices: [],
+  ready: false,
+  init() {
+    if (!('speechSynthesis' in window)) return;
+    const load = () => { TTS.voices = speechSynthesis.getVoices() || []; TTS.ready = TTS.voices.length > 0; };
+    load();
+    speechSynthesis.onvoiceschanged = load;
+  },
+  // 挑选最合适的英式/美式英语嗓音
+  pick() {
+    const v = TTS.voices;
+    if (!v.length) return null;
+    return v.find(x => /en-GB/i.test(x.lang) && /natural|google|samantha|daniel|serena/i.test(x.name))
+        || v.find(x => /en-GB/i.test(x.lang))
+        || v.find(x => /en-US/i.test(x.lang))
+        || v.find(x => /^en/i.test(x.lang))
+        || null;
+  },
+  speak(text, opt) {
+    opt = opt || {};
+    if (!('speechSynthesis' in window)) { toast && toast('当前浏览器不支持语音播放'); return null; }
+    try { speechSynthesis.cancel(); } catch (e) {}
+    const u = new SpeechSynthesisUtterance(text);
+    const voice = TTS.pick();
+    if (voice) u.voice = voice;
+    u.lang = voice ? voice.lang : 'en-GB';
+    u.rate = opt.rate != null ? opt.rate : 0.95;
+    u.pitch = 1;
+    u.volume = 1;
+    if (opt.onend) u.onend = opt.onend;
+    if (opt.onstart) u.onstart = opt.onstart;
+    if (opt.onerror) u.onerror = opt.onerror;
+    // iOS 需要在用户手势里首次触发，这里已在 onclick 链路中
+    setTimeout(() => { try { speechSynthesis.speak(u); } catch (e) {} }, 30);
+    return u;
+  },
+  stop() { try { speechSynthesis.cancel(); } catch (e) {} },
+  splitSentences(t) {
+    return (t || '').split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean);
+  }
+};
+if ('speechSynthesis' in window) TTS.init();
+
+/* ========== 1) 听力：真实播放 ========== */
+let _lPlaying = false, _lSent = 0, _lRate = 0.95;
+
+function listenPlay() {
+  const it = LISTEN[lIdx]; if (!it) return;
+  const box = document.getElementById('listenBox');
+  const btn = box.querySelector('.play');
+  if (_lPlaying) { TTS.stop(); _lPlaying = false; if (btn) btn.textContent = '▶'; return; }
+  _lPlaying = true; if (btn) btn.textContent = '⏸';
+  TTS.speak(it.script, {
+    rate: _lRate,
+    onend: () => { _lPlaying = false; const b = document.querySelector('#listenBox .play'); if (b) b.textContent = '▶'; }
+  });
+  toast && toast('🔊 正在播放听力录音');
+}
+
+// 逐句播放（精听）
+function listenSent(i) {
+  const it = LISTEN[lIdx]; if (!it) return;
+  const sents = TTS.splitSentences(it.script);
+  i = (i + sents.length) % sents.length;
+  _lSent = i;
+  document.querySelectorAll('#listenBox .sent').forEach((el, k) => el.classList.toggle('on', k === i));
+  TTS.speak(sents[i], { rate: Math.min(_lRate, 0.85) });
+}
+
+function listenRate(v) {
+  _lRate = v;
+  document.querySelectorAll('#listenBox .rate').forEach(b => b.classList.toggle('on', +b.dataset.r === v));
+  if (_lPlaying) { TTS.stop(); _lPlaying = false; listenPlay(); }
+}
+
+// 渲染听力页（替换原 renderListen）
+function renderListen() {
+  const box = document.getElementById('listenBox');
+  if (lIdx >= LISTEN.length) return listenDone();
+  const it = LISTEN[lIdx];
+  const sents = TTS.splitSentences(it.script);
+  box.innerHTML = `
+   <div class="q-head"><span class="q-num">听力 · 第 ${lIdx + 1}/${LISTEN.length} 题</span><span class="muted">${it.audio.split('·')[0].trim()}</span></div>
+   <div class="progress"><i style="width:${lIdx / LISTEN.length * 100}%"></i></div>
+   <div class="card">
+     <div class="audio-bar">
+       <div class="play" onclick="listenPlay()">▶</div>
+       <div style="flex:1">
+         <b style="font-size:13px">${it.audio}</b>
+         <div class="muted">真实语音播放 · 可调节语速 · 建议先盲听再对原文</div>
+         <div style="display:flex;gap:5px;margin-top:7px;flex-wrap:wrap">
+           ${[0.75, 0.95, 1.15].map(r => `<span class="chip rate${r === _lRate ? ' on' : ''}" data-r="${r}" onclick="listenRate(${r})">${r}×</span>`).join('')}
+           <span class="chip" onclick="TTS.stop();_lPlaying=false;document.querySelector('#listenBox .play').textContent='▶'">⏹ 停止</span>
+         </div>
+       </div>
+     </div>
+
+     <details style="margin-bottom:10px"><summary class="muted" style="cursor:pointer">📄 原文 · 逐句精听（点击句子单独播放）</summary>
+       <div class="passage" style="margin-top:8px">
+         ${sents.map((s, i) => `<span class="sent" onclick="listenSent(${i})">${s}</span>`).join(' ')}
+       </div>
+       <div class="hint" style="margin-top:8px">点击任意句子可反复听该句；双击原文中的单词可加入生词本。</div>
+     </details>
+
+     <div class="q-text">Q${lIdx + 1}. ${it.q}</div>
+     ${it.type === 'fill'
+        ? `<input class="fill-input" id="lFill" placeholder="输入你听到的答案…">`
+        : `<div class="options">${it.options.map((o, i) => `<div class="opt" data-i="${i}" onclick="selOpt(this)"><span class="k">${'ABCD'[i]}</span><span>${o}</span></div>`).join('')}</div>`}
+     <div class="btn-row" style="margin-top:14px">
+       <button class="btn" onclick="checkListen()">提交批改</button>
+       <button class="btn ghost" onclick="listenPlay()">🔊 重听</button>
+       ${lIdx < LISTEN.length - 1 ? `<button class="btn ghost" onclick="TTS.stop();_lPlaying=false;lIdx++;renderListen()">跳过</button>` : ''}
+       <button class="btn ghost" onclick="redoOne('听力')">🎲 随机练</button>
+     </div>
+     <div id="lRes"></div>
+   </div>`;
+  window._sel = null;
+}
+
+/* ========== 2) 口语：真实录音 + 真实转写 ========== */
+var Rec = {
+  mr: null, chunks: [], stream: null, rec: false,
+  sr: null, srText: '', srOn: false,
+  async start() {
+    // 语音识别（实时转写）
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SR && !Rec.sr) {
+      try {
+        Rec.sr = new SR();
+        Rec.sr.lang = 'en-GB';
+        Rec.sr.continuous = true;
+        Rec.sr.interimResults = true;
+        Rec.sr.maxAlternatives = 1;
+        Rec.sr.onresult = e => {
+          let fin = '', itm = '';
+          for (let i = e.resultIndex; i < e.results.length; i++) {
+            const t = e.results[i][0].transcript;
+            if (e.results[i].isFinal) fin += t; else itm += t;
+          }
+          if (fin) Rec.srText = (Rec.srText + ' ' + fin).replace(/\s+/g, ' ').trim();
+          const tr = document.getElementById('transcript');
+          if (tr) tr.textContent = (Rec.srText + (itm ? ' ' + itm : '')).trim() || '(聆听中…)';
+          Rec.updCount();
+        };
+        Rec.sr.onerror = e => {
+          const tip = document.getElementById('recTip');
+          if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+            if (tip) tip.textContent = '🎙️ 麦克风权限被拒，请在 Safari 设置中允许';
+            toast('请允许麦克风权限：Safari → 地址栏 AA → 网站设置 → 麦克风');
+          } else if (e.error === 'no-speech') {
+            if (tip) tip.textContent = '未检测到语音，请靠近麦克风再说一次';
+          }
+        };
+        Rec.sr.onend = () => { if (Rec.rec) { try { Rec.sr.start(); } catch (e) {} } };
+      } catch (e) { Rec.sr = null; }
+    }
+    if (Rec.sr) { try { Rec.sr.start(); Rec.srOn = true; } catch (e) {} }
+    // 录音（保存可回放）
+    try {
+      Rec.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      Rec.chunks = [];
+      const mime = ['audio/mp4', 'audio/aac', 'audio/webm;codecs=opus', 'audio/webm'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
+      Rec.mr = new MediaRecorder(Rec.stream, mime ? { mimeType: mime } : undefined);
+      Rec.mr.ondataavailable = e => { if (e.data && e.data.size) Rec.chunks.push(e.data); };
+      Rec.mr.onstop = () => {
+        const blob = new Blob(Rec.chunks, { type: Rec.mr.mimeType || 'audio/mp4' });
+        Rec.url = URL.createObjectURL(blob);
+        const pb = document.getElementById('playback');
+        if (pb) { pb.classList.remove('hidden'); pb.src = Rec.url; }
+      };
+      Rec.mr.start(250);
+      Rec.rec = true;
+      return true;
+    } catch (e) {
+      if (!Rec.srOn) { toast('无法访问麦克风，请检查权限'); return false; }
+      Rec.rec = true; return true;
+    }
+  },
+  stop() {
+    Rec.rec = false;
+    try { if (Rec.sr) { Rec.srOn = false; Rec.sr.stop(); } } catch (e) {}
+    try { if (Rec.mr && Rec.mr.state !== 'inactive') Rec.mr.stop(); } catch (e) {}
+    try { if (Rec.stream) Rec.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+  },
+  updCount() {
+    const tr = document.getElementById('transcript'), wc = document.getElementById('swc');
+    if (tr && wc) {
+      const t = tr.textContent.trim();
+      wc.textContent = (t && !/^\(/.test(t) ? t.split(/\s+/).length : 0) + ' 词';
+    }
+  }
+};
+
+function toggleRec() {
+  const mic = document.getElementById('mic'), tip = document.getElementById('recTip');
+  if (!Rec.rec) {
+    Rec.srText = '';
+    Rec.start().then(ok => {
+      if (!ok) return;
+      if (mic) { mic.classList.add('rec'); mic.textContent = '⏹'; }
+      if (tip) tip.textContent = '● 录音中…再次点击停止（请说英语）';
+      const tr = document.getElementById('transcript');
+      if (tr) tr.textContent = '(聆听中…)';
+      Rec.updCount();
+      if (typeof Timer !== 'undefined' && Timer.start) { try { Timer.start(); } catch (e) {} }
+    });
+  } else {
+    Rec.stop();
+    if (mic) { mic.classList.remove('rec'); mic.textContent = '🎤'; }
+    if (tip) tip.textContent = '✅ 已停止 · 可回放或点「AI 评分」';
+    const tr = document.getElementById('transcript');
+    if (tr && (!tr.textContent.trim() || tr.textContent.trim() === '(聆听中…)')) {
+      tr.textContent = '（未识别到语音）你可以手动输入回答，再点 AI 评分';
+    }
+    Rec.updCount();
+  }
+}
+
+// 渲染口语页（在原有基础上加回放 + 手动输入）
+function renderSpeak() {
+  const box = document.getElementById('speakBox');
+  const it = SPEAK[sIdx];
+  Rec.stop(); Rec.srText = '';
+  box.innerHTML = `
+   <div class="q-head"><span class="q-num">口语 · ${it.part}</span><span class="muted">${sIdx + 1}/${SPEAK.length}</span></div>
+   <div class="card">
+     <div id="speakTimer"></div>
+     <div class="q-text">🗣️ ${it.q}</div>
+     <div class="mic-area">
+       <div class="mic" id="mic" onclick="toggleRec()">🎤</div>
+       <div class="muted" id="recTip">点击开始录音（真实录音 + 实时转写）</div>
+     </div>
+     <audio id="playback" class="hidden" controls style="width:100%;margin:10px 0"></audio>
+     <div class="transcript" id="transcript" contenteditable="true" data-ph="转写结果会显示在这里；也可以直接点这里手动输入你的回答…">${Rec.srText || ''}</div>
+     <div class="wordcount" id="swc"></div>
+     <div class="hint" style="margin-top:8px">
+       首次使用请在弹窗中允许<b>麦克风</b>权限。转写依赖 iOS 语音识别（Safari 支持最好）；
+       若识别不准，可直接点转写框手动修改或输入，再点 AI 评分。
+     </div>
+     <div class="btn-row" style="margin-top:12px">
+       <button class="btn" onclick="scoreSpeak()">✨ AI 评分</button>
+       <button class="btn ghost" onclick="speakQuestion()">🔊 听题目</button>
+       ${sIdx < SPEAK.length - 1 ? `<button class="btn ghost" onclick="Rec.stop();sIdx++;renderSpeak()">换一题</button>` : ''}
+     </div>
+     <div id="sRes"></div>
+   </div>`;
+  if (it.part.indexOf('Part 2') >= 0) Timer.mount('speakTimer', 120, 'Part 2 作答 2:00', 60, '准备 1:00');
+  else if (it.part.indexOf('Part 1') >= 0) Timer.mount('speakTimer', 60, 'Part 1 作答 1:00');
+  else Timer.mount('speakTimer', 90, 'Part 3 作答 1:30');
+  Rec.updCount();
+}
+
+function speakQuestion() {
+  const it = SPEAK[sIdx]; if (!it) return;
+  TTS.speak(it.q.replace(/[🗣️]/g, ''), { rate: 0.95 });
+  toast('🔊 朗读题目中…');
+}
+
+/* ========== 3) 词汇学习模块 ========== */
+var WORDS_BOOK = [
+  { w: 'accommodation', p: '/əˌkɒməˈdeɪʃn/', pos: 'n.', mean: '住宿；住所', eg: 'The price includes accommodation and meals.' },
+  { w: 'significant', p: '/sɪɡˈnɪfɪkənt/', pos: 'adj.', mean: '显著的；重要的', eg: 'There has been a significant increase in prices.' },
+  { w: 'environment', p: '/ɪnˈvaɪrənmənt/', pos: 'n.', mean: '环境', eg: 'We must protect the environment for future generations.' },
+  { w: 'benefit', p: '/ˈbenɪfɪt/', pos: 'n./v.', mean: '好处；受益', eg: 'Regular exercise benefits your health.' },
+  { w: 'decrease', p: '/dɪˈkriːs/', pos: 'v./n.', mean: '减少；下降', eg: 'The number of students has decreased by 10%.' },
+  { w: 'essential', p: '/ɪˈsenʃl/', pos: 'adj.', mean: '必不可少的；本质的', eg: 'Water is essential for life.' },
+  { w: 'generate', p: '/ˈdʒenəreɪt/', pos: 'v.', mean: '产生；生成', eg: 'Solar panels generate electricity.' },
+  { w: 'however', p: '/haʊˈevə/', pos: 'adv.', mean: '然而；无论如何', eg: 'However, this view is not universally accepted.' },
+  { w: 'implement', p: '/ˈɪmplɪment/', pos: 'v.', mean: '实施；执行', eg: 'The government implemented new policies.' },
+  { w: 'maintain', p: '/meɪnˈteɪn/', pos: 'v.', mean: '维持；保养；主张', eg: 'It is important to maintain a balanced diet.' },
+  { w: 'obvious', p: '/ˈɒbviəs/', pos: 'adj.', mean: '明显的', eg: 'It is obvious that he is tired.' },
+  { w: 'particular', p: '/pəˈtɪkjələ/', pos: 'adj.', mean: '特定的；特别的', eg: 'Are you looking for any particular style?' },
+  { w: 'reduce', p: '/rɪˈdjuːs/', pos: 'v.', mean: '减少；降低', eg: 'We need to reduce waste.' },
+  { w: 'strategy', p: '/ˈstrætədʒi/', pos: 'n.', mean: '策略；战略', eg: 'Reading strategy is crucial for the exam.' },
+  { w: 'available', p: '/əˈveɪləbl/', pos: 'adj.', mean: '可获得的；有空的', eg: 'Tickets are available online.' },
+  { w: 'contribute', p: '/kənˈtrɪbjuːt/', pos: 'v.', mean: '贡献；促成；投稿', eg: 'Smoking contributes to lung disease.' },
+  { w: 'demonstrate', p: '/ˈdemənstreɪt/', pos: 'v.', mean: '证明；演示；示威', eg: 'The study demonstrates a clear link.' },
+  { w: 'establish', p: '/ɪˈstæblɪʃ/', pos: 'v.', mean: '建立；确立', eg: 'The company was established in 1990.' },
+  { w: 'flexible', p: '/ˈfleksəbl/', pos: 'adj.', mean: '灵活的；有弹性的', eg: 'We offer flexible working hours.' },
+  { w: 'furthermore', p: '/ˌfɜːðəˈmɔː/', pos: 'adv.', mean: '此外；而且', eg: 'Furthermore, the cost is too high.' },
+  { w: 'individual', p: '/ˌɪndɪˈvɪdʒuəl/', pos: 'n./adj.', mean: '个人；单独的', eg: 'Each individual has different needs.' },
+  { w: 'previous', p: '/ˈpriːviəs/', pos: 'adj.', mean: '先前的；以前的', eg: 'No previous experience is required.' },
+  { w: 'requirement', p: '/rɪˈkwaɪəmənt/', pos: 'n.', mean: '要求；必要条件', eg: 'Meeting the entry requirements is essential.' },
+  { w: 'temporary', p: '/ˈtemprəri/', pos: 'adj.', mean: '临时的；暂时的', eg: 'This is a temporary solution.' },
+  { w: 'variety', p: '/vəˈraɪəti/', pos: 'n.', mean: '多样；种类', eg: 'The shop offers a wide variety of goods.' },
+  { w: 'voluntary', p: '/ˈvɒləntri/', pos: 'adj.', mean: '自愿的；志愿的', eg: 'She does voluntary work at the hospital.' },
+  { w: 'approximately', p: '/əˈprɒksɪmətli/', pos: 'adv.', mean: '大约；近似地', eg: 'It takes approximately two hours.' },
+  { w: 'complicated', p: '/ˈkɒmplɪkeɪtɪd/', pos: 'adj.', mean: '复杂的；难懂的', eg: 'The rules are rather complicated.' },
+  { w: 'efficient', p: '/ɪˈfɪʃnt/', pos: 'adj.', mean: '高效的', eg: 'This is a more efficient method.' },
+  { w: 'particularly', p: '/pəˈtɪkjələli/', pos: 'adv.', mean: '特别；尤其', eg: 'I enjoyed the last chapter particularly.' }
+];
+
+let vMode = 'card';      // card | list | spell
+let vIdx = 0;
+let vFlip = false;
+let vFilter = 'all';     // all | new | starred
+let spellIdx = 0, spellOk = 0, spellTotal = 0;
+
+function vState() {
+  if (!state.vocab) state.vocab = {};          // { word: {lv:0-5, t:时间戳, wrong:n} }
+  return state.vocab;
+}
+function vMark(w, delta) {
+  const s = vState();
+  if (!s[w]) s[w] = { lv: 0, t: Date.now(), wrong: 0 };
+  s[w].lv = Math.max(0, Math.min(5, s[w].lv + delta));
+  s[w].t = Date.now();
+  save();
+}
+function vIsStarred(w) { const s = vState(); return s[w] && s[w].lv >= 4; }
+function vList() {
+  const s = vState();
+  let arr = WORDS_BOOK.map((x, i) => ({ ...x, i, lv: s[x.w] ? s[x.w].lv : 0 }));
+  if (vFilter === 'new') arr = arr.filter(x => x.lv === 0);
+  if (vFilter === 'starred') arr = arr.filter(x => x.lv >= 4);
+  return arr;
+}
+
+function renderVocab() {
+  const box = document.getElementById('vocabBox');
+  if (!box) return;
+  const arr = vList();
+  const s = vState();
+  const learned = Object.values(s).filter(x => x.lv > 0).length;
+  const starred = Object.values(s).filter(x => x.lv >= 4).length;
+  const total = WORDS_BOOK.length;
+  box.innerHTML = `
+   <div class="card">
+     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+       <h3 style="margin:0">📚 词汇学习</h3>
+       <span class="muted">已学 ${learned}/${total} · 收藏 ${starred}</span>
+     </div>
+     <div class="crit"><div class="top"><span>学习进度</span><span class="muted">${Math.round(learned / total * 100)}%</span></div>
+       <div class="bar"><i style="width:${learned / total * 100}%;background:linear-gradient(90deg,var(--brand),var(--gold))"></i></div></div>
+     <div style="display:flex;gap:5px;flex-wrap:wrap;margin:10px 0">
+       ${[['card', '🃏 背词卡'], ['list', '📋 词表'], ['spell', '⌨️ 拼写练习']].map(m =>
+         `<span class="chip${vMode === m[0] ? ' on' : ''}" onclick="vSetMode('${m[0]}')">${m[1]}</span>`).join('')}
+       <span style="flex:1"></span>
+       ${[['all', '全部'], ['new', '未学'], ['starred', '已收藏']].map(f =>
+         `<span class="chip${vFilter === f[0] ? ' on' : ''}" onclick="vSetFilter('${f[0]}')">${f[1]}</span>`).join('')}
+     </div>
+     <div id="vMain"></div>
+   </div>`;
+  if (vMode === 'card') vRenderCard();
+  else if (vMode === 'list') vRenderList();
+  else vRenderSpell();
+}
+
+function vSetMode(m) { vMode = m; TTS.stop(); renderVocab(); }
+function vSetFilter(f) { vFilter = f; vIdx = 0; renderVocab(); }
+
+/* --- 背词卡 --- */
+function vRenderCard() {
+  const arr = vList(); const m = document.getElementById('vMain');
+  if (!arr.length) { m.innerHTML = '<div class="hint">该筛选下没有单词，换个筛选试试。</div>'; return; }
+  if (vIdx >= arr.length) vIdx = 0;
+  const it = arr[vIdx];
+  const s = vState(); const rec = s[it.w] || { lv: 0, wrong: 0 };
+  m.innerHTML = `
+   <div class="card" style="background:var(--card2);text-align:center;padding:22px 14px">
+     <div class="muted" style="font-size:12px">${vIdx + 1} / ${arr.length} · 熟练度 ${'★'.repeat(rec.lv)}${'☆'.repeat(5 - rec.lv)}</div>
+     <div onclick="vFlip=!vFlip;vRenderCard()" style="cursor:pointer;padding:18px 0;min-height:96px;display:flex;flex-direction:column;justify-content:center">
+       <div style="font-size:30px;font-weight:700;letter-spacing:.5px">${it.w}</div>
+       <div class="muted" style="font-size:13px;margin-top:6px">${it.p} ${it.pos}</div>
+       ${vFlip ? `<div style="margin-top:12px;font-size:16px;color:var(--gold);font-weight:600">${it.mean}</div>
+                  <div class="muted" style="font-size:12px;margin-top:8px;line-height:1.6;font-style:italic">${it.eg}</div>` :
+         `<div class="muted" style="font-size:12px;margin-top:10px">点击卡片显示释义</div>`}
+     </div>
+     <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px">
+       <button class="btn ghost" style="font-size:12px;padding:7px 12px" onclick="TTS.speak('${it.w}',{rate:.8})">🔊 读音</button>
+       <button class="btn ghost" style="font-size:12px;padding:7px 12px" onclick="TTS.speak(${JSON.stringify(it.eg).replace(/"/g, '&quot;')},{rate:.9})">🔊 例句</button>
+       <button class="btn ghost" style="font-size:12px;padding:7px 12px" onclick="vStar('${it.w}')">${rec.lv >= 4 ? '⭐ 已收藏' : '☆ 收藏'}</button>
+       <button class="btn ghost" style="font-size:12px;padding:7px 12px" onclick="vToWords('${it.w}')">📒 生词本</button>
+     </div>
+     <div style="display:flex;gap:6px;margin-top:10px">
+       <button class="btn ghost" style="flex:1" onclick="vNav(-1)">‹ 上一个</button>
+       <button class="btn" style="flex:1" onclick="vKnow(true)">✓ 认识</button>
+       <button class="btn ghost" style="flex:1" onclick="vKnow(false)">✗ 不熟</button>
+       <button class="btn ghost" style="flex:1" onclick="vNav(1)">下一个 ›</button>
+     </div>
+   </div>`;
+}
+
+function vNav(d) { const arr = vList(); vIdx = (vIdx + d + arr.length) % arr.length; vFlip = false; vRenderCard(); }
+function vKnow(ok) {
+  const arr = vList(); const it = arr[vIdx]; if (!it) return;
+  vMark(it.w, ok ? 1 : -1);
+  if (!ok) { const s = vState(); s[it.w].wrong = (s[it.w].wrong || 0) + 1; save(); TTS.speak(it.w, { rate: .8 }); }
+  toast(ok ? '👍 已标记为认识' : '📌 已加入复习，稍后再来');
+  vIdx++; vFlip = false; vRenderCard();
+}
+function vStar(w) { const s = vState(); vMark(w, (s[w] && s[w].lv >= 4) ? -2 : 4); vRenderCard(); }
+function vToWords(w) {
+  const it = WORDS_BOOK.find(x => x.w === w);
+  if (it && typeof addWord === 'function') addWord(it.w, it.eg);
+}
+
+/* --- 词表 --- */
+function vRenderList() {
+  const arr = vList(); const m = document.getElementById('vMain');
+  if (!arr.length) { m.innerHTML = '<div class="hint">该筛选下没有单词。</div>'; return; }
+  const s = vState();
+  m.innerHTML = `<div style="max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:10px">
+    ${arr.map(it => {
+      const rec = s[it.w] || { lv: 0 };
+      return `<div style="padding:9px 11px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px">
+        <div style="flex:1;cursor:pointer" onclick="TTS.speak('${it.w}',{rate:.85})">
+          <div style="font-size:14px;font-weight:600">${it.w}
+            <span class="muted" style="font-weight:400;font-size:11px">${it.p}</span></div>
+          <div class="muted" style="font-size:12px">${it.pos} ${it.mean}</div>
+        </div>
+        <div style="font-size:11px;color:var(--gold)">${'★'.repeat(rec.lv)}</div>
+        <button class="btn ghost" style="font-size:11px;padding:5px 9px" onclick="vToWords('${it.w}')">📒</button>
+      </div>`;
+    }).join('')}</div>
+   <div class="hint" style="margin-top:8px">点击单词可朗读；📒 加入生词本（可在「生词本」页做笔记、搜索）。</div>`;
+}
+
+/* --- 拼写练习 --- */
+function vRenderSpell() {
+  const arr = WORDS_BOOK; const m = document.getElementById('vMain');
+  const it = arr[spellIdx % arr.length];
+  const mask = it.w.replace(/[a-z]/gi, '_').split('');
+  m.innerHTML = `
+   <div class="card" style="background:var(--card2);text-align:center;padding:18px 12px">
+     <div class="muted" style="font-size:12px">拼写练习 · 正确 ${spellOk}${spellTotal ? ' / ' + spellTotal : ''}</div>
+     <div style="font-size:15px;margin:12px 0 4px;color:var(--gold);font-weight:600">${it.mean}</div>
+     <div class="muted" style="font-size:12px;margin-bottom:12px">${it.pos} · ${it.p} · ${it.eg.replace(it.w, '_____')}</div>
+     <div style="font-size:24px;letter-spacing:6px;font-family:monospace;margin-bottom:12px;color:var(--txt)">${mask.join(' ')}</div>
+     <input class="fill-input" id="spellIn" placeholder="输入完整单词后回车" autocomplete="off"
+       style="text-align:center;font-size:17px;letter-spacing:2px" onkeydown="if(event.key==='Enter')vCheckSpell()">
+     <div id="spellRes" style="margin-top:10px"></div>
+     <div style="display:flex;gap:6px;justify-content:center;margin-top:10px;flex-wrap:wrap">
+       <button class="btn" onclick="vCheckSpell()">✓ 检查</button>
+       <button class="btn ghost" onclick="TTS.speak('${it.w}',{rate:.7})">🔊 慢速读</button>
+       <button class="btn ghost" onclick="vShowSpell()">💡 提示</button>
+       <button class="btn ghost" onclick="spellIdx=(spellIdx+1)%WORDS_BOOK.length;vRenderSpell()">跳过</button>
+     </div>
+   </div>`;
+  setTimeout(() => { const el = document.getElementById('spellIn'); if (el) el.focus(); }, 100);
+}
+function vCheckSpell() {
+  const it = WORDS_BOOK[spellIdx % WORDS_BOOK.length];
+  const el = document.getElementById('spellIn'); if (!el) return;
+  const v = el.value.trim().toLowerCase();
+  if (!v) { toast('请先输入单词'); return; }
+  spellTotal++;
+  const r = document.getElementById('spellRes');
+  if (v === it.w.toLowerCase()) {
+    spellOk++; vMark(it.w, 1);
+    r.innerHTML = '<div style="color:var(--ok);font-size:14px;font-weight:600">✅ 正确！</div>';
+    TTS.speak(it.w, { rate: .9 });
+    setTimeout(() => { spellIdx = (spellIdx + 1) % WORDS_BOOK.length; vRenderSpell(); }, 900);
+  } else {
+    vMark(it.w, -1);
+    r.innerHTML = `<div style="color:var(--bad);font-size:14px;font-weight:600">❌ 正确拼写：${it.w}</div>
+      <div class="muted" style="font-size:12px">${it.mean} · 已加入复习队列</div>`;
+    TTS.speak(it.w, { rate: .7 });
+  }
+}
+function vShowSpell() {
+  const it = WORDS_BOOK[spellIdx % WORDS_BOOK.length];
+  const el = document.getElementById('spellIn'); if (!el) return;
+  const half = Math.ceil(it.w.length / 2);
+  el.value = it.w.slice(0, half);
+  el.focus();
+  toast('💡 已填前半部分');
+}
+
+/* 页面切换时停掉播放/录音 */
+function stopAllMedia() { TTS.stop(); Rec.stop(); _lPlaying = false; }
+
 initDate();renderListenW();renderReadW();renderWrite();renderSpeak();
 document.getElementById('aiSwitch').classList.toggle('on',state.ai);
 if(state.ai)document.getElementById('apiBox').classList.remove('hidden');
