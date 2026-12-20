@@ -82,10 +82,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;fl
 .center{text-align:center}
 
 /* Back */
-.back{display:inline-block;font-size:14px;color:var(--brand);cursor:pointer;margin-bottom:10px;padding:4px 0}
-
-/* Progress bars / criteria */
-.crit{margin-bottom:12px}
+.back{display:inline-block;font-size:14px;color:var(--brand);cursor:pointer;margin-bottom:10px;padding:6px 2px;-webkit-tap-highlight-color:rgba(0,0,0,.1);}
 .crit .top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px}
 .bar{height:8px;background:var(--card2);border-radius:6px;overflow:hidden;border:1px solid var(--line)}
 .bar i{display:block;height:100%;border-radius:6px;transition:width .6s}
@@ -550,6 +547,7 @@ function vRender(box){
    + '<button class="btn sm" onclick="vSetMode(\'list\')">全部词表</button>'
    + '<button class="btn sm" onclick="vSetMode(\'spell\')">拼写练习</button>'
    + '</div></div>';
+  h+='<div style="margin-top:12px"><span class="back" onclick="vBack()">\u2039 返回词汇主页</span></div>';
   if(vMode==='card') h+=vCardHTML(d);
   else if(vMode==='list') h+=vListHTML();
   else h+=vSpellHTML();
@@ -564,7 +562,7 @@ function vCardHTML(){
    + '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'
    + '<button class="btn" onclick="vKnow(1)">认识 ✓</button>'
    + '<button class="btn" onclick="vKnow(0)">不熟 ✗</button>'
-   + '<button class="btn sm" onclick="speakWord(this,event,'+JSON.stringify(w)+')">🔊</button>'
+   + '<button class="btn sm" onclick="speakWord(this,event,&quot;'+w+'&quot;)">🔊</button>'
    + '<button class="btn sm" onclick="vStar('+JSON.stringify(w)+')">'+(r.lv>=4?'★已掌握':'☆掌握')+'</button>'
    + '<button class="btn sm" onclick="vNav(1)">下一个</button>'
    + '</div></div>';
@@ -581,6 +579,11 @@ function vCardBody(e,r){
 function vStartNew(){var d=vToday();if(!d.new.length){toast('今日新词已学完');return;}vCardList=d.new.slice();vModeName='今日新词';vCardIdx=0;vMode='card';renderVocab();}
 function vStartRev(){var q=todayReviewQueue(state);if(!q.length){toast('暂无待复习');return;}vCardList=q;vModeName='记忆曲线复习';vCardIdx=0;vMode='card';renderVocab();}
 function vSetMode(m){vMode=m;if(m==='list')vListPage=0;if(m==='spell')vSpellInit();renderVocab();}
+/* 返回词汇主页：先回主页模式；已在主页则返回首页 */
+function vBack(){
+  if(vMode!=='home'){ vMode='home'; vCardList=[]; renderVocab(); }
+  else { go('home'); }
+}
 function vNav(n){vCardIdx=(vCardIdx+n+vCardList.length)%vCardList.length;renderVocab();}
 function saveState(){try{save();}catch(e){}}
 function vKnow(ok){
@@ -644,7 +647,7 @@ function vSpellHTML(){
    +'<input class="inp" value="'+vSpInput+'" oninput="vSpInput=this.value" placeholder="输入完整单词" style="width:100%">'
    +'<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" onclick="vSpellCheck()">检查</button>'
    +'<button class="btn sm" onclick="vSpInput='+JSON.stringify(e.w)+';renderVocab()">提示</button>'
-   +'<button class="btn sm" onclick="speakWord(this,event,'+JSON.stringify(e.w)+')">🔊</button>'
+   +'<button class="btn sm" onclick="speakWord(this,event,&quot;'+e.w+'&quot;)">🔊</button>'
    +'<button class="btn sm" onclick="vSpIdx++;vSpInput=\'\';renderVocab()">跳过</button></div></div>';
 }
 function vSpellCheck(){
@@ -1088,11 +1091,28 @@ function addWord(w,sent){
 function removeWord(i){state.words.splice(i,1);save();renderWords();}
 function clearWords(){if(confirm('确定清空生词本？')){state.words=[];save();renderWords();}}
 function setWordNote(i,v){state.words[i].note=v;save();}
-function speakWord(w){
+function speakWord(a,b){
+  /* 兼容两种调用: speakWord('word') 与 speakWord(btn,event,'word') */
+  var w = (typeof a==='string') ? a : b;
+  if(w && typeof w==='object') w = w.w || w.word || '';
+  if(typeof w!=='string' || !w) { toast('暂无可朗读内容'); return; }
+  w = w.replace(/^[^A-Za-z]+|[^A-Za-z]+$/g,'');
+  if(!w) { toast('暂无可朗读内容'); return; }
+  var done=false;
   try{
-    const u=new SpeechSynthesisUtterance(w);u.lang='en-GB';u.rate=.85;
-    speechSynthesis.cancel();speechSynthesis.speak(u);
-  }catch(e){toast('当前设备不支持朗读');}
+    if(!('speechSynthesis' in window)){ toast('当前浏览器不支持朗读'); return; }
+    var vs = speechSynthesis.getVoices()||[];
+    var u = new SpeechSynthesisUtterance(w);
+    u.lang='en-GB'; u.rate=.85; u.pitch=1; u.volume=1;
+    var pick = vs.filter(function(v){return /en-GB/i.test(v.lang);})[0]
+           || vs.filter(function(v){return /^en/i.test(v.lang);})[0];
+    if(pick) u.voice=pick;
+    u.onstart=function(){done=true;};
+    u.onerror=function(){ if(!done) toast('朗读失败：请在iPad设置→辅助功能→语音内容中开启“朗读所选内容”'); };
+    speechSynthesis.cancel();
+    setTimeout(function(){ try{ speechSynthesis.speak(u); }catch(e){} },60);
+    setTimeout(function(){ if(!done) toast('若没声音：请确认iPad未静音，并在Safari中允许播放'); },1200);
+  }catch(e){ toast('当前设备不支持朗读'); }
 }
 function lookupWord(w){
   const url='https://dict.youdao.com/result?word='+encodeURIComponent(w)+'&lang=en';
@@ -1267,7 +1287,9 @@ var TTS = {
     return (t || '').split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean);
   }
 };
-if ('speechSynthesis' in window) TTS.init();
+if ('speechSynthesis' in window) { TTS.init(); try{ speechSynthesis.getVoices(); }catch(e){} }
+/* 任意首次点击时预热语音引擎，解决iOS首次点朗读无声 */
+(function(){var f=function(){try{speechSynthesis.getVoices();}catch(e){};document.removeEventListener('touchstart',f);document.removeEventListener('click',f);};document.addEventListener('touchstart',f,{once:true});document.addEventListener('click',f,{once:true});})();
 
 /* ========== 1) 听力：真实播放 ========== */
 let _lPlaying = false, _lSent = 0, _lRate = 0.95;
