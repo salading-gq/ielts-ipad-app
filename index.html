@@ -274,7 +274,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;fl
 
   <!-- VOCAB -->
   <div class="view hidden" id="v-vocab">
-    <span class="back" onclick="go(\'home\')">‹ 返回</span>
+    <span class="back" onclick="go('home')">‹ 返回</span>
     <div id="vocabBox"></div>
   </div>
 
@@ -699,7 +699,7 @@ var vListPage=0;
 function vList(){return vListHTML();}
 
 /*=====PLAN-END=====*/
-function go(v){Timer.stop();document.querySelector('.tab[data-v="'+v+'"]').click();}
+function go(v){try{Timer.stop();}catch(e){}var t=document.querySelector('.tab[data-v="'+v+'"]');if(t){t.click();return;}var m={home:'home',vocab:'vocab',listening:'listen',reading:'read',writing:'write',speaking:'speak',progress:'progress',words:'words',wrongbook:'wrongbook',settings:'settings'};var vv=m[v]||v;document.querySelectorAll('.view').forEach(function(e){e.classList.add('hidden')});var d=document.getElementById('v-'+vv); if(d)d.classList.remove('hidden');document.querySelectorAll('.tab').forEach(function(e){e.classList.toggle('active',e.dataset.v===vv)});window.scrollTo(0,0);}
 
 /* ============ 题库 ============ */
 const LISTEN=[
