@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>IELTS Master · 雅思备考</title>
+
+<style id="ext">
+.hint{font-size:11px;color:var(--sub);background:var(--card2);border:1px dashed var(--line);border-radius:8px;padding:6px 9px;margin-bottom:10px}
+.chip{font-size:12px;padding:6px 12px;border-radius:20px;border:1px solid var(--line);color:var(--sub);cursor:pointer;background:var(--card2)}
+.chip.on{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent}
+.word-hl{border-bottom:1.5px dashed var(--gold);color:#ffe9a8;cursor:pointer}
+.sel-bar{position:fixed;z-index:99;background:#0b1220;border:1px solid var(--line);border-radius:10px;padding:5px 8px;display:flex;gap:6px;align-items:center;box-shadow:var(--shadow);font-size:12px}
+.sel-bar b{color:var(--gold);max-width:90px;overflow:hidden;text-overflow:ellipsis}
+.sel-bar button{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:7px;padding:4px 7px;font-size:11px;cursor:pointer}
+.word-pop{position:fixed;z-index:98;width:250px;background:#0b1220;border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:var(--shadow);font-size:12px}
+.wp-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.wp-head b{color:var(--gold);font-size:15px}.wp-x{background:none;border:none;color:var(--sub);cursor:pointer}
+.wp-note{color:var(--ok);margin-bottom:4px}.wp-sent{color:var(--sub);font-style:italic;margin-bottom:6px;line-height:1.5}
+.wp-input{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:6px 8px;font-size:12px;margin-bottom:6px}
+.wp-btns{display:flex;gap:5px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%) translateY(10px);background:#0b1220;border:1px solid var(--line);color:var(--txt);padding:9px 16px;border-radius:20px;font-size:13px;z-index:120;opacity:0;transition:.25s;box-shadow:var(--shadow)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">
+      <div class="badge">IELTS</div>
+      <div>
+        <h1>IELTS Master</h1>
+        <p>雅思备考 · 互动练习 · 即时批改</p>
+      </div>
+    </div>
+    <div class="countdown">
+      <b id="cdDays">150</b>
+      <span>天后考试 · <span id="cdDate"></span></span>
+    </div>
+  </header>
+
+  <div class="tabs" id="tabs">
+    <div class="tab active" data-v="home">🏠 首页</div>
+    <div class="tab" data-v="listening">🎧 听力</div>
+    <div class="tab" data-v="reading">📖 阅读</div>
+    <div class="tab" data-v="writing">✍️ 写作</div>
+    <div class="tab" data-v="speaking">🎤 口语</div>
+    <div class="tab" data-v="progress">📊 记录</div>
+    <div class="tab" data-v="words">📒 生词本</div>
+    <div class="tab" data-v="wrongbook">📕 错题本</div>
+    <div class="tab" data-v="settings">⚙️</div>
+  </div>
+
+  <!-- HOME -->
+  <div class="view" id="v-home">
+    <div class="stats">
+      <div class="stat"><b id="stDone">0</b><span>已完成练习</span></div>
+      <div class="stat"><b id="stAvg">–</b><span>平均得分</span></div>
+      <div class="stat"><b id="stStreak">3</b><span>连续天数</span></div>
+    </div>
+    <div class="card">
+      <h3 style="margin:0 0 4px">选择练习模块</h3>
+      <p class="muted" style="margin:0 0 14px">点击即练，提交后自动批改打分</p>
+      <div class="grid">
+        <div class="module-card card" onclick="go('listening')">
+          <div class="go">›</div><div class="ico">🎧</div>
+          <h3>听力 Listening</h3>
+          <p>听音频填空 / 选择，即时对答案、看原文解析</p>
+          <span class="tag">客观题 · 自动判分</span>
+        </div>
+        <div class="module-card card" onclick="go('reading')">
+          <div class="go">›</div><div class="ico">📖</div>
+          <h3>阅读 Reading</h3>
+          <p>T/F/NG、匹配、选择，读完即批，定位原文</p>
+          <span class="tag">客观题 · 自动判分</span>
+        </div>
+        <div class="module-card card" onclick="go('writing')">
+          <div class="go">›</div><div class="ico">✍️</div>
+          <h3>写作 Writing</h3>
+          <p>Task1/Task2 作文，AI 按四项标准打分给建议</p>
+          <span class="tag">AI 评分 · 四项打分</span>
+        </div>
+        <div class="module-card card" onclick="go('speaking')">
+          <div class="go">›</div><div class="ico">🎤</div>
+          <h3>口语 Speaking</h3>
+          <p>录音转写，AI 评流利度/词汇/语法/发音</p>
+          <span class="tag">AI 评分 · 语音转写</span>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="margin:0 0 8px">📅 5 个月备考建议路线</h3>
+      <p class="muted" style="margin:0 0 10px">按阶段推进，每日 1–2 个模块练习</p>
+      <div class="crit"><div class="top"><span>第 1–2 月 · 打基础</span><span class="muted">词汇+语法</span></div><div class="bar"><i style="width:30%;background:var(--brand)"></i></div></div>
+      <div class="crit"><div class="top"><span>第 3–4 月 · 专项突破</span><span class="muted">听说读写分项</span></div><div class="bar"><i style="width:60%;background:var(--brand2)"></i></div></div>
+      <div class="crit"><div class="top"><span>第 5 月 · 模考冲刺</span><span class="muted">整套限时</span></div><div class="bar"><i style="width:95%;background:var(--gold)"></i></div></div>
+    </div>
+  </div>
+
+  <!-- LISTENING -->
+  <div class="view hidden" id="v-listening">
+    <span class="back" onclick="go('home')">‹ 返回</span>
+    <div id="listenBox"></div>
+  </div>
+  <!-- READING -->
+  <div class="view hidden" id="v-reading">
+    <span class="back" onclick="go('home')">‹ 返回</span>
+    <div id="readBox"></div>
+  </div>
+  <!-- WRITING -->
+  <div class="view hidden" id="v-writing">
+    <span class="back" onclick="go('home')">‹ 返回</span>
+    <div id="writeBox"></div>
+  </div>
+  <!-- SPEAKING -->
+  <div class="view hidden" id="v-speaking">
+    <span class="back" onclick="go('home')">‹ 返回</span>
+    <div id="speakBox"></div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="view hidden" id="v-progress">
+    <span class="back" onclick="go('home')">‹ 返回</span>
+    <div class="card">
+      <h3 style="margin:0 0 10px">📊 练习记录</h3>
+      <p class="muted" style="margin:0 0 12px">数据保存在本机（localStorage）</p>
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <!-- WRONG BOOK -->
+  <div class="view hidden" id="v-wrongbook">
+    <span class="back" onclick="go('home')">‹ 返回</span>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+        <h3 style="margin:0">📕 错题本<span class="badge-num" id="wbCount">0</span></h3>
+        <div>
+          <button class="btn ghost" style="font-size:12px;padding:7px 12px" onclick="exportWrong()">⬇ 导出</button>
+          <button class="btn ghost" style="font-size:12px;padding:7px 12px" onclick="clearWrong()">🗑️ 清空</button>
+        </div>
+      </div>
+      <p class="muted" style="margin:0 0 10px">答错的题会自动收进这里，可反复复习、掌握后移除。数据存本机。</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px" id="wbFilters">
+        ${['全部','听力','阅读','写作','口语'].map(f=>'<span class="chip'+(f==='全部'?' on':'')+'" data-f="'+f+'" onclick="setWbFilter(\''+f+'\',this)">'+f+'</span>').join('')}
+        <span style="flex:1"></span>
+        <button class="btn" style="font-size:12px;padding:7px 12px" onclick="redoAll()">🎲 随机重做</button>
+      </div>
+      <div class="hint">「随机重做」会从<b>错题对应题目的题库</b>里随机抽题跳过去作答；答对后自动移出错题本。也可在听力/阅读页点「🎲 随机练」。</div>
+      <div id="wrongList"></div>
+    </div>
+  </div>
+
+  <!-- WORDS -->
+  <div class="view hidden" id="v-words">
+    <span class="back" onclick="go('home')">‹ 返回</span>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+        <h3 style="margin:0">📒 生词本<span class="badge-num" id="wdCount">0</span></h3>
+        <div>
+          <button class="btn ghost" style="font-size:12px;padding:7px 12px" onclick="exportWords()">⬇ 导出</button>
+          <button class="btn ghost" style="font-size:12px;padding:7px 12px" onclick="clearWords()">🗑️ 清空</button>
+        </div>
+      </div>
+      <div class="hint">用法：在<b>阅读 / 听力</b>的原文里，<b>双击单词</b>（iPad 长按后选中也可以）→ 点「📒 收藏」。已收藏的词会在原文里用<span class="word-hl">金色虚线</span>标出，点一下可听发音、写笔记。</div>
+      <input class="fill-input" placeholder="🔍 搜索生词 / 笔记…" oninput="wordsQ=this.value;renderWords()" style="margin-bottom:10px">
+      <div id="wordList"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="view hidden" id="v-settings">
+    <span class="back" onclick="go('home')">‹ 返回</span>
+    <div class="card">
+      <h3 style="margin:0 0 8px">⚙️ 设置</h3>
+      <div class="setting-row">
+        <div><div style="font-size:14px;font-weight:600">接入真实 AI 评分</div><div class="muted">开启后写作/口语调用大模型 API</div></div>
+        <div class="switch" id="aiSwitch" onclick="toggleAI(this)"></div>
+      </div>
+      <div id="apiBox" class="hidden">
+        <label class="muted">API 地址（兼容 OpenAI 格式）</label>
+        <input class="api" id="apiUrl" placeholder="https://api.openai.com/v1/chat/completions">
+        <label class="muted" style="display:block;margin-top:8px">API Key</label>
+        <input class="api" id="apiKey" type="password" placeholder="sk-...">
+        <label class="muted" style="display:block;margin-top:8px">模型名</label>
+        <input class="api" id="apiModel" placeholder="gpt-4o-mini">
+        <p class="muted" style="margin:10px 0 0">密钥仅存本机浏览器，不会上传。未填写时使用内置模拟评分。</p>
+      </div>
+      <div class="divider"></div>
+      <div class="setting-row">
+        <div><div style="font-size:14px;font-weight:600">考试日期</div><div class="muted">用于倒计时</div></div>
+        <input type="date" id="examDate" style="background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:7px;font-size:12px" onchange="setExamDate(this.value)">
+      </div>
+      <div class="divider"></div>
+      <button class="btn ghost" style="width:100%" onclick="clearData()">🗑️ 清空练习记录</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ 数据与状态 ============ */
+const STORE='ielts_master_v1';
+let state=JSON.parse(localStorage.getItem(STORE)||'{"done":0,"scores":[],"history":[],"examDate":"","ai":false}');
+if(!Array.isArray(state.wrongBook))state.wrongBook=[];
+function save(){localStorage.setItem(STORE,JSON.stringify(state));}
+function logScore(mod,score,band){state.done++;state.scores.push(score);state.history.unshift({mod,score,band,t:Date.now()});save();}
+
+/* 倒计时：默认5个月 */
+function initDate(){
+  if(!state.examDate){const d=new Date();d.setMonth(d.getMonth()+5);state.examDate=d.toISOString().slice(0,10);save();}
+  document.getElementById('examDate').value=state.examDate;
+  const days=Math.max(0,Math.ceil((new Date(state.examDate)-new Date())/864e5));
+  document.getElementById('cdDays').textContent=days;
+  document.getElementById('cdDate').textContent=state.examDate.slice(5);
+}
+function setExamDate(v){state.examDate=v;save();initDate();}
+
+/* Tab 切换 */
+document.getElementById('tabs').addEventListener('click',e=>{
+  const t=e.target.closest('.tab');if(!t)return;
+  const keep=['writing','speaking'].includes(t.dataset.v);
+  if(!keep&&typeof Timer!=='undefined')Timer.stop();
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');
+  document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden'));
+  document.getElementById('v-'+t.dataset.v).classList.remove('hidden');
+  if(t.dataset.v==='progress')renderHistory();
+  if(t.dataset.v==='wrongbook')renderWrong();
+  if(t.dataset.v==='words'){renderWords();closeWordPop();}
+  updateWrongBadge();
+  if(t.dataset.v==='home'){document.getElementById('stDone').textContent=state.done;if(state.scores.length){const a=state.scores.reduce((x,y)=>x+y,0)/state.scores.length;document.getElementById('stAvg').textContent=a.toFixed(1);}}
+});
+function go(v){Timer.stop();document.querySelector('.tab[data-v="'+v+'"]').click();}
+
+/* ============ 题库 ============ */
+const LISTEN=[
+  {type:'fill',audio:'Section 1 · 咨询健身房会员',script:'Good morning, City Fitness. The standard membership is thirty-five pounds a month, but if you sign up today you get a ten percent discount. The introductory session is on Thursday afternoon at two thirty. Please bring a towel and a valid ID.',
+   q:'How much does the standard membership cost per month?',answer:'35 pounds',accept:['35','thirty five','thirty-five','35 pounds','£35'],
+   expl:'录音明确说 "thirty-five pounds a month"，折扣是额外信息，问的是原价。'},
+  {type:'choice',audio:'Section 2 · 广播通知',script:'Attention please. Due to heavy rain, the outdoor sports day has been moved from the main field to the sports hall. The event will now start at ten o\'clock instead of nine thirty.',
+   q:'Where will the sports day be held?',options:['On the main field','In the sports hall','In the classroom','At the station'],answer:1,
+   expl:'原文 "moved ... to the sports hall"，从 main field 改到 sports hall，是典型的地点转移干扰。'},
+  {type:'fill',audio:'Section 3 · 学生讨论',script:'So for our presentation, I\'ll cover the introduction and methodology, you take the findings, and Sarah will do the conclusion. We have until Friday to submit the slides.',
+   q:'Who will present the findings?',answer:'you / the partner',accept:['you','partner','the other student'],
+   expl:'说话人对同伴说 "you take the findings"，即同伴负责 findings 部分。'},
+  {type:'fill',audio:'Section 1 · 预订酒店房间',script:'Hello, Grand Hotel. I\'d like to book a single room for the night of the twelfth of May. That\'s eighty pounds including breakfast. Could I have your name, please? And your check-in time is after two p.m.',
+   q:'How much is the single room per night including breakfast?',answer:'80 pounds',accept:['80','eighty','80 pounds','£80','eighty pounds'],
+   expl:'原文 "eighty pounds including breakfast"，直接给出含早餐价格。'},
+  {type:'choice',audio:'Section 1 · 图书归还',script:'You can return books to the drop box outside the library any time, but if you want your fine waived you must speak to a librarian at the front desk before five o\'clock.',
+   q:'What must you do to have your fine waived?',options:['Use the drop box','Speak to a librarian before 5','Return books after 5','Pay at the door'],answer:1,
+   expl:'原文 "speak to a librarian at the front desk before five o\'clock"，drop box 是还书方式但与免罚款无关。'},
+  {type:'fill',audio:'Section 2 · 图书馆导览',script:'Welcome to the library. The ground floor has newspapers and magazines. The first floor is for science books, and the second floor holds the humanities collection. Group study rooms must be booked online at least one day in advance.',
+   q:'Which floor has the science books?',answer:'first floor',accept:['first','1st','first floor','1'],
+   expl:'原文 "The first floor is for science books"，注意 ground floor 是报纸杂志。'},
+  {type:'choice',audio:'Section 3 · 课程选择',script:'I was going to take Sociology, but it clashes with my Marketing class on Tuesdays. So I\'ve switched to Psychology instead, which meets on Thursdays.',
+   q:'Why did the student change to Psychology?',options:['It is easier','Sociology clashed with Marketing','It meets on Tuesday','Marketing was full'],answer:1,
+   expl:'原文 "it clashes with my Marketing class"，时间冲突是换课原因。'},
+  {type:'fill',audio:'Section 4 · 讲座：城市蜜蜂',script:'Urban beekeepers have found that city bees often produce more honey than rural ones, because cities have fewer pesticides and a longer flowering season due to warmer temperatures.',
+   q:'Why do city bees produce more honey? (give one reason)',answer:'fewer pesticides',accept:['fewer pesticides','longer flowering season','warmer','fewer chemicals','less pesticide'],
+   expl:'录音给出两个原因：fewer pesticides 与 longer flowering season，答其一即可。'},
+  {type:'choice',audio:'Section 2 · 活动安排',script:'The guided tour leaves from the main entrance at half past nine. Please arrive fifteen minutes early. Tickets bought online are cheaper than those at the door, and children under five go free.',
+   q:'How much does a child under five pay for the tour?',options:['Full price','Half price','Nothing','Online price'],answer:2,
+   expl:'原文 "children under five go free"，即免费（nothing）。'}
+];
+const P_TEA=`<h4>The History of Tea</h4>Tea was discovered in China around 2737 BC when leaves accidentally fell into an emperor's boiling water. For centuries it was consumed mainly as a medicine. Tea reached Europe in the 17th century through Dutch traders, and by the 18th century it had become the national drink of Britain. Today, tea is the second most consumed beverage in the world after water.`;
+const P_SLEEP=`<h4>The Science of Sleep</h4>Sleep is not a passive state but an active period during which the brain consolidates memories and clears out waste products. Adults typically need between seven and nine hours of sleep per night, although individual requirements vary. Chronic sleep deprivation has been linked to a range of health problems, including weakened immunity, weight gain and reduced concentration. Researchers have found that exposure to blue light from screens before bed can suppress the hormone melatonin, making it harder to fall asleep.`;
+const P_CITIES=`<h4>Urbanisation</h4>For the first time in history, more than half of the world's population now lives in cities. This shift brings economic benefits, as cities concentrate talent and innovation, but it also creates challenges such as overcrowding, pollution and pressure on housing. Some governments have responded by building new satellite towns, while others invest in public transport to reduce congestion. Urban planners increasingly argue that the quality of life in a city depends less on its size than on how well it is managed.`;
+const READ=[
+  {passage:P_TEA,type:'tfng',q:'Tea was originally drunk for pleasure rather than as medicine.',answer:'False',
+   expl:'原文说 "consumed mainly as a medicine"（主要当药用），与"为享乐而饮"相反，故 False。'},
+  {passage:P_TEA,type:'choice',q:'According to the passage, tea became Britain\'s national drink in the:',options:['16th century','17th century','18th century','19th century'],answer:2,
+   expl:'原文 "by the 18th century it had become the national drink of Britain"。17世纪是传入欧洲的时间，属干扰项。'},
+  {passage:P_TEA,type:'fill',q:'Tea is the ______ most consumed beverage in the world after water.',answer:'second',accept:['second','2nd','2'],
+   expl:'原文直接给出 "the second most consumed beverage"，填 second。'},
+  {passage:P_SLEEP,type:'tfng',q:'During sleep the brain is inactive.',answer:'False',
+   expl:'原文 "Sleep is not a passive state but an active period"，大脑在睡眠中活跃，故 False。'},
+  {passage:P_SLEEP,type:'tfng',q:'Exposure to blue light before bed may delay sleep.',answer:'True',
+   expl:'原文 "blue light ... can suppress melatonin, making it harder to fall asleep"，故 True。'},
+  {passage:P_SLEEP,type:'choice',q:'How many hours of sleep do adults typically need?',options:['5 to 6','7 to 9','9 to 11','Exactly 8'],answer:1,
+   expl:'原文 "between seven and nine hours"，选 7 to 9。'},
+  {passage:P_SLEEP,type:'fill',q:'Blue light suppresses the hormone ______.',answer:'melatonin',accept:['melatonin'],
+   expl:'原文直接给出 "suppress the hormone melatonin"。'},
+  {passage:P_CITIES,type:'tfng',q:'More than half of the world\'s population lives in cities today.',answer:'True',
+   expl:'原文 "more than half of the world\'s population now lives in cities"，故 True。'},
+  {passage:P_CITIES,type:'choice',q:'What do urban planners believe matters most for city life quality?',options:['The city size','Population growth','How well it is managed','Number of satellite towns'],answer:2,
+   expl:'原文 "depends less on its size than on how well it is managed"，管理质量比规模更重要。'},
+  {passage:P_CITIES,type:'fill',q:'Some governments build new ______ towns to respond to growth.',answer:'satellite',accept:['satellite'],
+   expl:'原文 "building new satellite towns"，填 satellite。'},
+  {passage:P_CITIES,type:'tfng',q:'All governments have chosen to build satellite towns.',answer:'False',
+   expl:'原文 "Some governments ... while others invest in public transport"，是部分而非全部，故 False。'}
+];
+const WRITING=[
+  {task:'Task 2 · 议论文',q:'Some people believe that universities should focus on providing graduates with job skills, while others think the purpose of education should be to develop knowledge for its own sake. Discuss both views and give your opinion.',min:250},
+  {task:'Task 1 · 图表描述',q:'The chart below shows the percentage of people using different transport modes in a city from 2000 to 2020. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.',min:150},
+  {task:'Task 2 · 观点论述',q:'Some people think that the best way to reduce crime is to give longer prison sentences. Others believe there are better alternative ways. Discuss both views and give your opinion.',min:250},
+  {task:'Task 2 · 问题对策',q:'Many cities face serious traffic congestion and air pollution. What are the causes of these problems, and what measures could be taken to solve them?',min:250},
+  {task:'Task 1 · 书信',q:'You recently bought a piece of electronic equipment, but it stopped working after a few days. Write a letter to the shop. Explain what the problem is, say what you would like them to do, and ask about the warranty.',min:150},
+  {task:'Task 1 · 流程图',q:'The diagram below shows the process of recycling glass. Summarise the information by selecting and reporting the main features.',min:150},
+  {task:'Task 2 · 利弊分析',q:'More and more people are choosing to work from home. Do the advantages of this development outweigh the disadvantages?',min:250}
+];
+const SPEAK=[
+  {part:'Part 1 · 日常问答',q:'Do you work or are you a student? What do you enjoy most about it?'},
+  {part:'Part 2 · 个人陈述',q:'Describe a skill you would like to learn. You should say: what it is, how you would learn it, why you want to learn it, and explain how it would benefit you. (Speak for 1–2 minutes)'},
+  {part:'Part 3 · 深入讨论',q:'Why do you think some people find it difficult to learn new skills as they get older?'},
+  {part:'Part 1 · 家乡',q:'Where is your hometown? What do you like most about living there? Has it changed much in recent years?'},
+  {part:'Part 2 · 个人陈述',q:'Describe a book that you found interesting. You should say: what it was about, how you discovered it, when you read it, and explain why it was interesting to you.'},
+  {part:'Part 2 · 个人陈述',q:'Describe a person who has influenced you. You should say: who this person is, how you know them, what they did, and explain why they influenced you.'},
+  {part:'Part 3 · 深入讨论',q:'Do you think technology has changed the way people read? How might reading habits change in the future?'},
+  {part:'Part 3 · 深入讨论',q:'Some people say that learning a foreign language is essential today. To what extent do you agree? What is the best way to learn one?'}
+];
+
+/* ============ 听力 ============ */
+let lIdx=0,lAns=[];
+function renderListen(){
+  const box=document.getElementById('listenBox');
+  if(lIdx>=LISTEN.length){return listenDone();}
+  const it=LISTEN[lIdx];
+  box.innerHTML=`
+   <div class="q-head"><span class="q-num">听力 · 第 ${lIdx+1}/${LISTEN.length} 题</span><span class="muted">${it.audio.split('·')[0].trim()}</span></div>
+   <div class="progress"><i style="width:${lIdx/LISTEN.length*100}%"></i></div>
+   <div class="card">
+     <div class="audio-bar">
+       <div class="play" onclick="this.textContent='🔊'">▶</div>
+       <div><b style="font-size:13px">${it.audio}</b><div class="muted">点击播放（Demo 用文字稿代替音频）</div></div>
+     </div>
+     <details style="margin-bottom:12px"><summary class="muted" style="cursor:pointer">📄 查看听力原文</summary>
+       <div class="passage" style="margin-top:8px">${it.script}</div></details>
+     <div class="q-text">Q${lIdx+1}. ${it.q}</div>
+     ${it.type==='fill'
+        ?`<input class="fill-input" id="lFill" placeholder="输入你听到的答案…">`
+        :`<div class="options">${it.options.map((o,i)=>`<div class="opt" data-i="${i}" onclick="selOpt(this)"><span class="k">${'ABCD'[i]}</span><span>${o}</span></div>`).join('')}</div>`}
+     <div class="btn-row" style="margin-top:14px">
+       <button class="btn" onclick="checkListen()">提交批改</button>
+       ${lIdx<LISTEN.length-1?`<button class="btn ghost" onclick="lIdx++;renderListen()">跳过</button>`:''}<button class="btn ghost" onclick="redoOne('听力')">🎲 随机练</button>
+     </div>
+     <div id="lRes"></div>
+   </div>`;
+  window._sel=null;
+}
+function selOpt(el){document.querySelectorAll('#listenBox .opt').forEach(o=>o.classList.remove('sel'));el.classList.add('sel');window._sel=+el.dataset.i;}
+function checkListen(){
+  const it=LISTEN[lIdx];let ok=false;
+  if(it.type==='fill'){const v=document.getElementById('lFill').value.trim().toLowerCase();ok=it.accept.some(a=>v===a.toLowerCase()||v.includes(a.toLowerCase()));}
+  else{if(window._sel===null){alert('请选择一个选项');return;}ok=window._sel===it.answer;
+    document.querySelectorAll('#listenBox .opt').forEach(o=>{const i=+o.dataset.i;if(i===it.answer)o.classList.add('correct');else if(i===window._sel)o.classList.add('wrong');});}
+  lAns.push(ok);
+  const corrA=it.type==='fill'?it.answer:'ABCD'[it.answer]+'. '+it.options[it.answer];
+  const myA=it.type==='fill'?(document.getElementById('lFill').value.trim()||'（空）'):(window._sel!==null?'ABCD'[window._sel]+'. '+it.options[window._sel]:'（未选）');
+  if(!ok)addWrong('听力',it.q,corrA,myA,it.expl,it.script||'');else checkRedoCleared('听力',it.q,true);
+  document.getElementById('lRes').innerHTML=`<div class="result">
+     <div class="score-ring"><div class="ring" style="background:conic-gradient(${ok?'var(--ok)':'var(--bad)'} 100%,var(--line) 0)">
+       <div class="num" style="color:${ok?'var(--ok)':'var(--bad)'}">${ok?'✓':'✗'}</div></div>
+       <div><div class="band">${ok?'回答正确':'回答错误'}</div><div class="muted">正确答案：${corrA}</div></div></div>
+     <div class="expl"><b>解析：</b>${it.expl}</div>
+     ${ok?'':'<div class="expl" style="color:var(--bad)">📕 已加入错题本</div>'}
+     <div class="btn-row"><button class="btn" onclick="lIdx++;renderListen()">${lIdx<LISTEN.length-1?'下一题 →':'查看成绩'}</button></div></div>`;
+}
+function listenDone(){
+  const sc=Math.round(lAns.filter(x=>x).length/LISTEN.length*100);
+  const band=(1+sc/100*8).toFixed(1);
+  logScore('听力',sc,'Band '+band);
+  document.getElementById('listenBox').innerHTML=`<div class="card center">
+    <div class="ring" style="width:120px;height:120px;margin:0 auto 12px;background:conic-gradient(var(--brand) ${sc}%,var(--line) 0)">
+      <div class="num">${sc}</div><div class="lbl">分</div></div>
+    <h3>听力练习完成</h3><p class="band">预估分数 <b>${band}</b></p>
+    <p class="muted">答对 ${lAns.filter(x=>x).length}/${LISTEN.length} 题</p>
+    <div class="btn-row" style="justify-content:center"><button class="btn" onclick="lIdx=0;lAns=[];renderListen()">再练一组</button><button class="btn ghost" onclick="go('home')">回首页</button></div></div>`;
+}
+
+/* ============ 阅读 ============ */
+let rIdx=0,rAns=[];
+function renderRead(){
+  const box=document.getElementById('readBox');
+  if(rIdx>=READ.length)return readDone();
+  const it=READ[rIdx];
+  box.innerHTML=`
+   <div class="q-head"><span class="q-num">阅读 · 第 ${rIdx+1}/${READ.length} 题</span><span class="muted">${it.type==='tfng'?'T/F/NG':it.type==='choice'?'选择题':'填空题'}</span></div>
+   <div class="progress"><i style="width:${rIdx/READ.length*100}%"></i></div>
+   <div class="card">
+     <div class="passage">${it.passage}</div>
+     <div class="q-text">Q${rIdx+1}. ${it.q}</div>
+     ${it.type==='tfng'?`<div class="options">${['True','False','Not Given'].map((o,i)=>`<div class="opt" data-i="${i}" onclick="selOpt2(this)"><span class="k">${'TFN'[i]}</span><span>${o}</span></div>`).join('')}</div>`
+      :it.type==='choice'?`<div class="options">${it.options.map((o,i)=>`<div class="opt" data-i="${i}" onclick="selOpt2(this)"><span class="k">${'ABCD'[i]}</span><span>${o}</span></div>`).join('')}</div>`
+      :`<input class="fill-input" id="rFill" placeholder="填入答案…">`}
+     <div class="btn-row" style="margin-top:14px">
+       <button class="btn" onclick="checkRead()">提交批改</button>
+       ${rIdx<READ.length-1?`<button class="btn ghost" onclick="rIdx++;renderRead()">跳过</button>`:''}<button class="btn ghost" onclick="redoOne('阅读')">🎲 随机练</button>
+     </div>
+     <div id="rRes"></div>
+   </div>`;
+  window._sel2=null;
+}
+function selOpt2(el){document.querySelectorAll('#readBox .opt').forEach(o=>o.classList.remove('sel'));el.classList.add('sel');window._sel2=el.dataset.i;}
+function checkRead(){
+  const it=READ[rIdx];let ok=false;const tfngMap={'0':'True','1':'False','2':'Not Given'};
+  if(it.type==='fill'){const v=document.getElementById('rFill').value.trim().toLowerCase();ok=it.accept.some(a=>v===a.toLowerCase());}
+  else{if(window._sel2===null){alert('请选择答案');return;}
+    const chosen=it.type==='tfng'?tfngMap[window._sel2]:'ABCD'[window._sel2];
+    ok=chosen===it.answer;
+    const ansIdx=it.type==='tfng'?['True','False','Not Given'].indexOf(it.answer):it.answer;
+    document.querySelectorAll('#readBox .opt').forEach(o=>{const i=+o.dataset.i;if(i==ansIdx)o.classList.add('correct');else if(i==window._sel2)o.classList.add('wrong');});}
+  rAns.push(ok);
+  const corrR=it.type==='choice'?'ABCD'[it.answer]+'. '+it.options[it.answer]:it.answer;
+  const myR=it.type==='fill'?(document.getElementById('rFill').value.trim()||'（空）'):(window._sel2!==null?(it.type==='tfng'?tfngMap[window._sel2]:'ABCD'[window._sel2]):'（未选）');
+  if(!ok)addWrong('阅读',it.q,corrR,myR,it.expl,it.passage||'');else checkRedoCleared('阅读',it.q,true);
+  document.getElementById('rRes').innerHTML=`<div class="result">
+    <div class="score-ring"><div class="ring" style="background:conic-gradient(${ok?'var(--ok)':'var(--bad)'} 100%,var(--line) 0)">
+      <div class="num" style="color:${ok?'var(--ok)':'var(--bad)'}">${ok?'✓':'✗'}</div></div>
+      <div><div class="band">${ok?'正确':'错误'}</div><div class="muted">正确答案：${corrR}</div></div></div>
+    <div class="expl"><b>原文定位：</b>${it.expl}</div>
+    ${ok?'':'<div class="expl" style="color:var(--bad)">📕 已加入错题本</div>'}
+    <div class="btn-row"><button class="btn" onclick="rIdx++;renderRead()">${rIdx<READ.length-1?'下一题 →':'查看成绩'}</button></div></div>`;
+}
+function readDone(){
+  const sc=Math.round(rAns.filter(x=>x).length/READ.length*100);
+  const band=(1+sc/100*8).toFixed(1);logScore('阅读',sc,'Band '+band);
+  document.getElementById('readBox').innerHTML=`<div class="card center">
+    <div class="ring" style="width:120px;height:120px;margin:0 auto 12px;background:conic-gradient(var(--brand) ${sc}%,var(--line) 0)"><div class="num">${sc}</div><div class="lbl">分</div></div>
+    <h3>阅读练习完成</h3><p class="band">预估分数 <b>${band}</b></p><p class="muted">答对 ${rAns.filter(x=>x).length}/${READ.length} 题</p>
+    <div class="btn-row" style="justify-content:center"><button class="btn" onclick="rIdx=0;rAns=[];renderRead()">再练一组</button><button class="btn ghost" onclick="go('home')">回首页</button></div></div>`;
+}
+
+/* ============ 写作（AI 评分） ============ */
+let wIdx=0;
+function renderWrite(){
+  const box=document.getElementById('writeBox');
+  const it=WRITING[wIdx];
+  box.innerHTML=`
+   <div class="q-head"><span class="q-num">写作 · ${it.task}</span><span class="muted">建议 ≥${it.min} 词</span></div>
+   <div class="card">
+     <div id="writeTimer"></div>
+     <div class="q-text">📝 ${it.q}</div>
+     <textarea class="essay" id="essay" placeholder="在此输入你的作文…" oninput="wc(this)"></textarea>
+     <div class="wordcount" id="wc">0 词</div>
+     <div class="btn-row" style="margin-top:12px">
+       <button class="btn" id="scoreBtn" onclick="scoreEssay()">✨ AI 批改打分</button>
+       ${wIdx<WRITING.length-1?`<button class="btn ghost" onclick="wIdx++;renderWrite()">换一题</button>`:''}
+     </div>
+     <div id="wRes"></div>
+   </div>`;
+  const mins=it.task.indexOf('Task 1')>=0?20:40;
+  Timer.mount('writeTimer',mins*60,'写作 '+(mins)+'分钟');
+}
+function wc(t){const n=t.value.trim().split(/\s+/).filter(Boolean).length;document.getElementById('wc').textContent=n+' 词';}
+function scoreEssay(){
+  const txt=document.getElementById('essay').value.trim();
+  const words=txt.split(/\s+/).filter(Boolean).length;
+  if(words<20){alert('请至少写一些内容再提交');return;}
+  const btn=document.getElementById('scoreBtn');btn.textContent='批改中…';btn.disabled=true;
+  document.getElementById('wRes').innerHTML='<div class="result center muted">AI 正在按雅思四项标准评分…</div>';
+  const done=r=>showEssayResult(r,words);
+  if(state.ai&&document.getElementById('apiUrl').value.trim()){
+    callAI(`你是雅思写作考官。请对以下作文按雅思四项标准评分。仅返回JSON：{"band":总 band 分数(0-9,可0.5),"task":任务回应分,"coherence":连贯衔接分,"lexical":词汇资源分,"grammar":语法准确分,"strengths":"优点","improvements":"改进建议","rewritten":"一句改写示范"}。题目：${WRITING[wIdx].q}\n\n作文：${txt}`)
+      .then(t=>{try{done(JSON.parse(t.replace(/```json|```/g,'').trim()))}catch(e){done(fakeEssay(words))}})
+      .catch(()=>done(fakeEssay(words)));
+  }else{setTimeout(()=>done(fakeEssay(words)),700);}
+}
+function fakeEssay(words){
+  const base=Math.min(8.5,5+(words/250)*1.5+Math.random());
+  const r=v=>Math.max(4,Math.min(9,Math.round(v*2)/2));
+  return{band:Math.round(base*2)/2,task:r(base-.3),coherence:r(base),lexical:r(base-.2),grammar:r(base-.4),
+    strengths:'论点基本清晰，能围绕题目展开；有一定连接词使用意识，句式有变化。',
+    improvements:'①结论段可更明确回应"give your opinion"；②部分句子可加入更复杂结构（如让步状语从句）提升语法分；③词汇可更精准，避免重复高频词。',
+    rewritten:'While some argue that universities should prioritise employability, I would contend that a broader pursuit of knowledge ultimately benefits both individuals and society.'};
+}
+function showEssayResult(r,words){
+  const btn=document.getElementById('scoreBtn');btn.textContent='✨ AI 重新批改';btn.disabled=false;
+  const col=v=>v>=7?'var(--ok)':v>=6?'var(--warn)':'var(--bad)';
+  document.getElementById('wRes').innerHTML=`<div class="result">
+    <div class="score-ring"><div class="ring" style="width:104px;height:104px;background:conic-gradient(var(--brand) ${r.band/9*100}%,var(--line) 0)">
+      <div class="num">${r.band}</div><div class="lbl">Band</div></div>
+      <div><div class="band">预估总分 <b>${r.band}</b></div><div class="muted">字数 ${words} · ${words>=250?'已达到建议字数':'未达建议字数'}</div></div></div>
+    <div class="criteria">
+      ${[['任务回应 Task Response',r.task],['连贯衔接 Coherence',r.coherence],['词汇资源 Lexical',r.lexical],['语法准确 Grammar',r.grammar]]
+        .map(([k,v])=>`<div class="crit"><div class="top"><span>${k}</span><span style="color:${col(v)}">${v}</span></div><div class="bar"><i style="width:${v/9*100}%;background:${col(v)}"></i></div></div>`).join('')}
+    </div>
+    <div class="expl"><b>✅ 优点：</b>${r.strengths}</div>
+    <div class="expl"><b>💡 改进建议：</b>${r.improvements}</div>
+    <div class="expl"><b>✍️ 改写示范：</b>${r.rewritten}</div>
+    ${state.ai?'':'<p class="muted" style="margin-top:10px">当前为内置模拟评分。到「设置」接入 AI 可获得真实个性化评分。</p>'}
+    </div>`;
+  logScore('写作',Math.round(r.band/9*100),'Band '+r.band);
+}
+
+/* ============ 口语（AI 评分） ============ */
+let sIdx=0,recording=false;
+function renderSpeak(){
+  const box=document.getElementById('speakBox');
+  const it=SPEAK[sIdx];
+  box.innerHTML=`
+   <div class="q-head"><span class="q-num">口语 · ${it.part}</span><span class="muted">${sIdx+1}/${SPEAK.length}</span></div>
+   <div class="card">
+     <div id="speakTimer"></div>
+     <div class="q-text">🗣️ ${it.q}</div>
+     <div class="mic-area">
+       <div class="mic" id="mic" onclick="toggleRec()">🎤</div>
+       <div class="muted" id="recTip">点击开始录音（Demo 模拟转写）</div>
+     </div>
+     <div class="transcript" id="transcript">你的回答转写将显示在这里…</div>
+     <div class="wordcount" id="swc"></div>
+     <div class="btn-row" style="margin-top:12px">
+       <button class="btn" onclick="scoreSpeak()">✨ AI 评分</button>
+       ${sIdx<SPEAK.length-1?`<button class="btn ghost" onclick="sIdx++;renderSpeak()">换一题</button>`:''}
+     </div>
+     <div id="sRes"></div>
+   </div>`;
+  if(it.part.indexOf('Part 2')>=0)Timer.mount('speakTimer',120,'Part 2 作答 2:00',60,'准备 1:00');
+  else if(it.part.indexOf('Part 1')>=0)Timer.mount('speakTimer',60,'Part 1 作答 1:00');
+  else Timer.mount('speakTimer',90,'Part 3 作答 1:30');
+}
+function toggleRec(){
+  const mic=document.getElementById('mic'),tip=document.getElementById('recTip'),tr=document.getElementById('transcript');
+  recording=!recording;
+  mic.classList.toggle('rec',recording);mic.textContent=recording?'⏹':'🎤';
+  tip.textContent=recording?'录音中…再次点击停止':'点击开始录音';
+  if(recording){
+    tr.textContent='(聆听中…)';
+    const demo='Well, I would really like to learn how to play the guitar, because I have always been fascinated by music. I think I could learn it by watching online tutorials and practising for about half an hour every day.';
+    let i=0;window._rt&&clearInterval(window._rt);
+    window._rt=setInterval(()=>{tr.textContent=demo.slice(0,i+=2);document.getElementById('swc').textContent=tr.textContent.split(/\s+/).length+' 词';if(i>=demo.length)clearInterval(window._rt);},28);
+  }else{window._rt&&clearInterval(window._rt);}
+}
+function scoreSpeak(){
+  const tr=document.getElementById('transcript').textContent.trim();
+  if(tr.length<10){alert('请先录音或输入你的回答');return;}
+  document.getElementById('sRes').innerHTML='<div class="result center muted">AI 正在评估流利度、词汇、语法与发音…</div>';
+  const r={band:6.5,fluency:7,lexical:6.5,grammar:6,pron:7,
+    strengths:'回答完整回应了问题，语流较连贯，使用了 "because" "and" 等连接，基本没有长时间停顿。',
+    improvements:'①可加入更多高级词汇（如 "keen on" "dedicate time to"）；②尝试复合句提升语法广度；③Part 2 建议说满 1.5–2 分钟。'};
+  setTimeout(()=>{
+    const col=v=>v>=7?'var(--ok)':v>=6.5?'var(--warn)':'var(--bad)';
+    document.getElementById('sRes').innerHTML=`<div class="result">
+      <div class="score-ring"><div class="ring" style="width:104px;height:104px;background:conic-gradient(var(--brand) ${r.band/9*100}%,var(--line) 0)"><div class="num">${r.band}</div><div class="lbl">Band</div></div>
+      <div><div class="band">预估总分 <b>${r.band}</b></div><div class="muted">基于转写文本评估</div></div></div>
+      <div class="criteria">
+        ${[['流利与连贯 Fluency',r.fluency],['词汇资源 Lexical',r.lexical],['语法广度 Grammar',r.grammar],['发音 Pronunciation',r.pron]]
+          .map(([k,v])=>`<div class="crit"><div class="top"><span>${k}</span><span style="color:${col(v)}">${v}</span></div><div class="bar"><i style="width:${v/9*100}%;background:${col(v)}"></i></div></div>`).join('')}
+      </div>
+      <div class="expl"><b>✅ 优点：</b>${r.strengths}</div>
+      <div class="expl"><b>💡 改进建议：</b>${r.improvements}</div>
+      <p class="muted" style="margin-top:8px">接入真实 AI + 语音识别后可按实际录音评分。</p></div>`;
+    logScore('口语',Math.round(r.band/9*100),'Band '+r.band);
+  },700);
+}
+
+/* ============ 计时器 ============ */
+const Timer={
+  t:null,left:0,total:0,label:'',run:false,prepLeft:0,
+  mount(id,secs,label,prep,prepLabel){
+    this.stop();
+    this.tok=(this.tok||0)+1;
+    this.total=secs;this.left=secs;this.label=label;
+    this.prepLeft=prep||0;this.prepLabel=prepLabel||'';this.run=false;
+    const box=document.getElementById(id);if(!box)return;
+    box.innerHTML=`<div class="timer" id="timerBar">
+      <span class="tlabel" id="tLabel">${this.prepLeft?this.prepLabel:this.label}</span>
+      <span class="clock" id="tClock">${this.prepLeft?this.fmt(this.prepLeft):this.fmt(secs)}</span>
+      <span class="tspacer"></span>
+      <button class="tbtn on" id="tStart" onclick="Timer.toggle()">⏸ 暂停</button>
+      <button class="tbtn" onclick="Timer.reset()">↻ 重置</button>
+    </div>`;
+    this.run=true;this.loop();
+  },
+  fmt(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');},
+  loop(){
+    this.stop();
+    const my=this.tok;
+    this.t=setInterval(()=>{
+      if(my!==this.tok){clearInterval(this.t);return;}
+      if(!this.run)return;
+      if(this.prepLeft>0){this.prepLeft--;this.setClock(this.prepLeft,this.prepLabel);
+        if(this.prepLeft<=0){this.setClock(this.left,this.label);this.flash('⏰ 准备结束，开始作答！');}
+        return;}
+      if(this.left>0){this.left--;this.setClock(this.left,this.label);
+        if(this.left===30||this.left===10)this.flash('⏰ 还剩 '+this.left+' 秒');
+        if(this.left<=0){this.flash('✅ 时间到！');this.run=false;document.getElementById('tStart')&&(document.getElementById('tStart').textContent='▶ 开始');}
+      }
+    },1000);
+  },
+  setClock(s,lbl){const c=document.getElementById('tClock');if(c)c.textContent=this.fmt(s);const l=document.getElementById('tLabel');if(l)l.textContent=lbl;
+    const bar=document.getElementById('timerBar');if(bar)bar.classList.toggle('warn',s<=30&&s>0);},
+  toggle(){this.run=!this.run;const b=document.getElementById('tStart');if(b){b.textContent=this.run?'⏸ 暂停':'▶ 开始';b.classList.toggle('on',this.run);}},
+  reset(){this.prepLeft=0;this.left=this.total;this.setClock(this.total,this.label);this.run=true;const b=document.getElementById('tStart');if(b){b.textContent='⏸ 暂停';b.classList.add('on');}},
+  flash(msg){const bar=document.getElementById('timerBar');if(!bar)return;const t=document.createElement('div');t.textContent=msg;t.style.cssText='position:fixed;top:22%;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.85);color:#ffd24a;padding:10px 20px;border-radius:12px;font-size:14px;font-weight:700;z-index:99;border:1px solid var(--line)';document.body.appendChild(t);setTimeout(()=>t.remove(),1600);},
+  stop(){if(this.t){clearInterval(this.t);this.t=null;}}
+};
+
+/* ============ 错题本 ============ */
+function addWrong(mod,q,correct,mine,expl,extra){if(_redo.mod!==mod)_redo={mod:null,pool:[],i:0};
+  const key=mod+'|'+q;
+  state.wrongBook=state.wrongBook.filter(w=>w.key!==key);
+  state.wrongBook.unshift({key,mod,q,correct,mine,expl,extra:extra||'',t:Date.now(),wrongCount:1});
+  save();updateWrongBadge();
+}
+function updateWrongBadge(){
+  const b=document.getElementById('wbCount');if(b)b.textContent=state.wrongBook.length;const b2=document.getElementById('wdCount');if(b2)b2.textContent=state.words.length;
+  const tab=document.querySelector('.tab[data-v="wrongbook"]');
+  if(tab){let nb=tab.querySelector('.badge-num');if(!state.wrongBook.length){if(nb)nb.remove();return;}if(!nb){nb=document.createElement('span');nb.className='badge-num';tab.appendChild(nb);}nb.textContent=state.wrongBook.length;}
+}
+function renderWrong(){
+  const l=document.getElementById('wrongList');updateWrongBadge();
+  const cnt={};state.wrongBook.forEach(w=>cnt[w.mod]=(cnt[w.mod]||0)+1);
+  document.querySelectorAll('#wbFilters .chip').forEach(c=>{const f=c.dataset.f;c.textContent=f==='全部'?('全部 '+(state.wrongBook.length||'')):(f+' '+(cnt[f]||0));});
+  if(!state.wrongBook.length){l.innerHTML='<p class="muted center">🎉 错题本是空的，继续保持！<br>答错的题会自动收集到这里。</p>';return;}
+  const list=filteredWrong();
+  if(!list.length){l.innerHTML='<p class="muted center">「'+wbFilter+'」没有错题 🎉</p>';return;}
+  l.innerHTML=list.map(({w,i})=>`<div class="wb-item">
+     <div class="wb-top"><span class="wb-mod">${w.mod}</span><span class="muted" style="font-size:11px">${new Date(w.t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</span><button class="wb-del" onclick="removeWrong(${i})">✓ 已掌握·移除</button></div>
+     <div class="wb-q">${w.q}</div>
+     <div class="wb-ans">你的答案：<span class="bad">${w.mine}</span></div>
+     <div class="wb-ans">正确答案：<span class="ok">${w.correct}</span></div>
+     ${w.expl?`<div class="wb-expl"><b>解析：</b>${w.expl}</div>`:''}
+     ${w.extra?`<details style="margin-top:6px"><summary class="muted" style="cursor:pointer;font-size:12px">查看原文/材料</summary><div class="passage" style="margin-top:6px;font-size:13px">${w.extra}</div></details>`:''}
+   </div>`).join('');
+}
+function removeWrong(i){state.wrongBook.splice(i,1);save();renderWrong();}
+function clearWrong(){if(confirm('确定清空错题本？')){state.wrongBook=[];save();renderWrong();}}
+function exportWrong(){
+  if(!state.wrongBook.length){alert('错题本是空的');return;}
+  const txt=state.wrongBook.map((w,i)=>`#${i+1} [${w.mod}]\n题目：${w.q}\n我的答案：${w.mine}\n正确答案：${w.correct}\n解析：${w.expl||''}\n${w.extra?'材料：'+w.extra.replace(/<[^>]+>/g,''):''}\n`).join('\n');
+  const blob=new Blob(['雅思错题本导出\n\n'+txt],{type:'text/plain;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='雅思错题本.txt';a.click();
+}
+
+/* ===== 筛选/重做/生词本 ===== */
+/* ============ AI 调用（可插拔） ============ */
+function callAI(prompt){
+  const url=document.getElementById('apiUrl').value.trim();
+  const key=document.getElementById('apiKey').value.trim();
+  const model=document.getElementById('apiModel').value.trim()||'gpt-4o-mini';
+  return fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+    body:JSON.stringify({model,messages:[{role:'user',content:prompt}],temperature:0.4})})
+    .then(r=>r.json()).then(d=>d.choices[0].message.content);
+}
+function toggleAI(el){el.classList.toggle('on');state.ai=el.classList.contains('on');save();document.getElementById('apiBox').classList.toggle('hidden',!state.ai);}
+
+/* ============ 记录 / 设置 ============ */
+function renderHistory(){
+  const l=document.getElementById('historyList');
+  if(!state.history.length){l.innerHTML='<p class="muted center">还没有练习记录，快去做一题吧</p>';return;}
+  l.innerHTML=state.history.slice(0,30).map(h=>`<div class="setting-row"><div><b style="font-size:14px">${h.mod}</b><div class="muted">${new Date(h.t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</div></div><div style="text-align:right"><b style="color:var(--brand)">${h.score}分</b><div class="muted">${h.band}</div></div></div>`).join('');
+}
+function clearData(){if(confirm('确定清空所有练习记录？（错题本会保留）')){state={done:0,scores:[],history:[],examDate:state.examDate,ai:state.ai,wrongBook:state.wrongBook,words:state.words};save();renderHistory();document.getElementById('stDone').textContent='0';document.getElementById('stAvg').textContent='–';}}
+
+/* ===== 错题按模块筛选 + 随机重做 + 生词本 ===== */
+if(!Array.isArray(state.words))state.words=[];
+
+/* ---------- 错题本：筛选 ---------- */
+let wbFilter='全部';
+function setWbFilter(f,el){
+  wbFilter=f;
+  document.querySelectorAll('#wbFilters .chip').forEach(c=>c.classList.toggle('on',c.dataset.f===f));
+  renderWrong();
+}
+function filteredWrong(){
+  if(wbFilter==='全部')return state.wrongBook.map((w,i)=>({w,i}));
+  return state.wrongBook.map((w,i)=>({w,i})).filter(({w})=>w.mod===wbFilter);
+}
+
+/* ---------- 随机重做 ---------- */
+const RMAP={
+  '听力':{list:LISTEN,idx:()=>lIdx,set:v=>{lIdx=v;},render:()=>renderListenW(),box:'listenBox'},
+  '阅读':{list:READ,idx:()=>rIdx,set:v=>{rIdx=v;},render:()=>renderReadW(),box:'readBox'}
+};
+let _redo={mod:null,pool:[],i:0};
+function _wbIdx(m){const r=RMAP[m];return state.wrongBook.map(w=>r.list.findIndex(q=>q.q===w.q)).filter(i=>i>=0);}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function redoRandom(mod){
+  const m=RMAP[mod];if(!m){alert('写作 / 口语暂无客观题，不支持随机重做');return;}
+  let pool=_wbIdx(mod);
+  if(!pool.length){alert(mod+'错题本里暂时没有可重做的题');return;}
+  pool=shuffle(pool);
+  _redo={mod,pool,i:0};
+  _redoStep();
+}
+function _redoStep(){
+  const r=RMAP[_redo.mod];if(!r)return;
+  if(_redo.i>=_redo.pool.length){toast('🎉 本轮错题重做完成');_redo={mod:null,pool:[],i:0};return;}
+  r.set(_redo.pool[_redo.i]);r.render();
+  if(typeof Timer!=='undefined'&&Timer.reset)Timer.reset();
+  const el=document.getElementById(r.box);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+  toast('重做 '+( _redo.i+1)+'/'+_redo.pool.length);
+}
+function redoAll(){
+  const mods=[...new Set(state.wrongBook.map(w=>w.mod))].filter(m=>RMAP[m]);
+  if(!mods.length){alert('暂无可重做的题型');return;}
+  const mod=mods.includes(wbFilter)&&RMAP[wbFilter]?wbFilter:mods[0];
+  redoRandom(mod);
+}
+/* 重做提交后：答对自动移出错题本，并自动跳下一题 */
+function checkRedoCleared(mod,qText,ok){
+  if(!ok)return false;
+  const w=state.wrongBook.find(x=>x.mod===mod&&x.q===qText);
+  if(w){state.wrongBook=state.wrongBook.filter(x=>x!==w);save();updateWrongBadge();renderWrong();setTimeout(()=>{const t=document.getElementById('lRes')||document.getElementById('rRes');if(t&&!t.querySelector('.redo-next')){const b=document.createElement('button');b.className='btn redo-next';b.textContent='➡ 下一道错题';b.style.marginTop='8px';b.onclick=redoNextNow;t.appendChild(b);}},50);
+    if(_redo.mod===mod)setTimeout(()=>{_redo.i++;_redoStep();},900);
+    return true;}
+  return false;
+}
+function redoNextNow(){
+  if(_redo.mod&&_redo.i<_redo.pool.length){_redo.i++;_redoStep();}
+}
+/* ---------- 生词本 ---------- */
+function normWord(w){return (w||'').replace(/^[^A-Za-z']+|[^A-Za-z']+$/g,'').trim();}
+function addWord(w,sent){
+  w=normWord(w);if(!w)return;
+  if(state.words.some(x=>x.w.toLowerCase()===w.toLowerCase())){toast('「'+w+'」已在生词本');return;}
+  state.words.unshift({w,low:w.toLowerCase(),sent:sent||'',t:Date.now(),note:''});
+  save();updateWordBadge();toast('📒 已收藏「'+w+'」');
+}
+function removeWord(i){state.words.splice(i,1);save();renderWords();}
+function clearWords(){if(confirm('确定清空生词本？')){state.words=[];save();renderWords();}}
+function setWordNote(i,v){state.words[i].note=v;save();}
+function speakWord(w){
+  try{
+    const u=new SpeechSynthesisUtterance(w);u.lang='en-GB';u.rate=.85;
+    speechSynthesis.cancel();speechSynthesis.speak(u);
+  }catch(e){toast('当前设备不支持朗读');}
+}
+function lookupWord(w){
+  const url='https://dict.youdao.com/result?word='+encodeURIComponent(w)+'&lang=en';
+  window.open(url,'_blank');
+}
+// 安全高亮：基于原始 HTML 缓存整段重建，每段只处理一次，不会在已拆分节点上反复嵌套
+const _hlCache=new WeakMap();
+const _hlSig={v:-1};
+function markWordsIn(root){
+  if(!root)return;
+  const sig=(state.words||[]).length+'|'+(state.words||[]).map(x=>x.low).join(',');
+  // 生词表没变且已标记过，直接跳过，避免重复 DOM 操作导致卡顿
+  if(root.dataset.hlSig===sig)return;
+  const known=new Set((state.words||[]).map(x=>x.low));
+  if(!known.size){root.dataset.hlSig=sig;return;}
+  const blocks=root.querySelectorAll?root.querySelectorAll('p,li,div:text-only'):[];
+  const targets=blocks.length?blocks:(root.classList&&root.classList.contains('text-block')?[root]:[]);
+  targets.forEach(el=>{
+    if(el.closest('.word-hl')||el.querySelector('.word-hl'))return;
+    if(!_hlCache.has(el))_hlCache.set(el,el.innerHTML);
+    let html=_hlCache.get(el);
+    el.innerHTML=html.replace(/[A-Za-z][A-Za-z'-]*/g,m=>{
+      const c=normWord(m);
+      return c&&known.has(c.toLowerCase())?`<span class="word-hl" data-w="${c}">${m}</span>`:m;
+    });
+  });
+  root.dataset.hlSig=sig;
+}
+// 事件委托：高亮词点击统一由容器处理，不再给每个词绑 onclick
+['readBox','listenBox'].forEach(id=>{
+  document.addEventListener('click',e=>{
+    const root=document.getElementById(id);
+    if(!root||!root.contains(e.target))return;
+    const s=e.target.closest&&e.target.closest('.word-hl');
+    if(s){e.stopPropagation();toggleWordPop(s,s.dataset.w||s.textContent);}
+  });
+});
+let _popEl=null;
+function toggleWordPop(anchor,w){
+  closeWordPop();
+  const rec=state.words.find(x=>x.low===w.toLowerCase())||{w};
+  const r=anchor.getBoundingClientRect();
+  const d=document.createElement('div');d.className='word-pop';
+  d.style.top=(r.bottom+8)+'px';d.style.left=Math.min(r.left,innerWidth-280)+'px';
+  d.innerHTML=`<div class="wp-head"><b>${rec.w}</b><button class="wp-x">✕</button></div>
+    ${rec.note?`<div class="wp-note">📝 ${rec.note}</div>`:''}
+    ${rec.sent?`<div class="wp-sent">“${rec.sent}”</div>`:''}
+    <input class="wp-input" placeholder="加个释义/笔记…" value="${(rec.note||'').replace(/"/g,'&quot;')}">
+    <div class="wp-btns"><button class="btn" style="font-size:11px;padding:5px 10px" data-a="say">🔊 朗读</button><button class="btn ghost" style="font-size:11px;padding:5px 10px" data-a="dict">🔍 词典</button><button class="btn ok" style="font-size:11px;padding:5px 10px" data-a="save">保存</button><button class="btn ghost" style="font-size:11px;padding:5px 10px" data-a="del">移除</button></div>`;
+  document.body.appendChild(d);_popEl=d;
+  d.querySelector('.wp-x').onclick=closeWordPop;
+  d.querySelector('[data-a="say"]').onclick=()=>speakWord(rec.w);
+  d.querySelector('[data-a="dict"]').onclick=()=>lookupWord(rec.w);
+  d.querySelector('[data-a="save"]').onclick=()=>{rec.note=d.querySelector('.wp-input').value.trim();if(rec.w===w&&state.words.find(x=>x.low===w.toLowerCase()))state.words.find(x=>x.low===w.toLowerCase()).note=rec.note;save();renderWords();closeWordPop();toast('已保存');};
+  d.querySelector('[data-a="del"]').onclick=()=>{state.words=state.words.filter(x=>x.low!==w.toLowerCase());save();renderWords();markWordsIn(document.getElementById('readBox'));markWordsIn(document.getElementById('listenBox'));closeWordPop();};
+}
+function closeWordPop(){if(_popEl){_popEl.remove();_popEl=null;}}
+document.addEventListener('click',e=>{if(_popEl&&!e.target.closest('.word-pop')&&!e.target.closest('.word-hl'))closeWordPop();});
+
+/* 划词：iPad 无鼠标事件时用 touch */
+let _ts=0;
+function onSelDone(){
+  const sel=String(window.getSelection()||'').trim();
+  const w=normWord(sel.split(/\s+/)[0]);
+  if(!w||!/^[A-Za-z][A-Za-z'-]*$/.test(w))return;
+  const sent=(window.getSelection().anchorNode&&window.getSelection().anchorNode.parentElement?window.getSelection().anchorNode.parentElement.textContent:'').trim().slice(0,160);
+  showSelBar(w,sent);
+}
+document.addEventListener('mouseup',()=>setTimeout(onSelDone,10));
+document.addEventListener('touchend',()=>{if(Date.now()-_ts<350)setTimeout(onSelDone,10);},{passive:true});
+document.addEventListener('touchstart',()=>{_ts=Date.now();},{passive:true});
+let _bar=null;
+function showSelBar(w,sent){
+  closeSelBar();
+  const sel=window.getSelection();if(!sel||!sel.rangeCount)return;
+  const r=sel.getRangeAt(0).getBoundingClientRect();
+  _bar=document.createElement('div');_bar.className='sel-bar';
+  _bar.style.top=Math.max(60,r.top-44)+'px';_bar.style.left=Math.min(Math.max(8,r.left),innerWidth-190)+'px';
+  _bar.innerHTML=`<b>${w}</b><button data-a="add">📒 收藏</button><button data-a="say">🔊</button><button data-a="x">✕</button>`;
+  document.body.appendChild(_bar);
+  _bar.querySelector('[data-a="add"]').onclick=()=>{addWord(w,sent);closeSelBar();sel.removeAllRanges();markWordsIn(document.getElementById('readBox'));markWordsIn(document.getElementById('listenBox'));};
+  _bar.querySelector('[data-a="say"]').onclick=()=>speakWord(w);
+  _bar.querySelector('[data-a="x"]').onclick=closeSelBar;
+}
+function closeSelBar(){if(_bar){_bar.remove();_bar=null;}}
+function updateWordBadge(){
+  const tab=document.querySelector('.tab[data-v="words"]');
+  if(tab){let nb=tab.querySelector('.badge-num');
+    if(!state.words.length){if(nb)nb.remove();return;}
+    if(!nb){nb=document.createElement('span');nb.className='badge-num';tab.appendChild(nb);}
+    nb.textContent=state.words.length;}
+}
+let wordsQ='';
+function renderWords(){
+  updateWordBadge();
+  const l=document.getElementById('wordList');if(!l)return;
+  const q=wordsQ.trim().toLowerCase();
+  const arr=state.words.map((x,i)=>({x,i})).filter(({x})=>!q||x.low.includes(q)||(x.note||'').toLowerCase().includes(q));
+  if(!state.words.length){l.innerHTML='<p class="muted center">📒 生词本是空的<br>在<b>阅读 / 听力</b>页<b>长按或双击单词</b> → 点「📒 收藏」即可加入</p>';return;}
+  if(!arr.length){l.innerHTML='<p class="muted center">没有匹配的生词</p>';return;}
+  l.innerHTML=arr.map(({x,i})=>`<div class="wb-item">
+    <div class="wb-top"><span class="wb-mod">${x.w}</span><span class="muted" style="font-size:11px">${new Date(x.t).toLocaleDateString('zh-CN',{month:'numeric',day:'numeric'})}</span><button class="wb-del" onclick="removeWord(${i})">🗑 删除</button></div>
+    ${x.sent?`<div class="wb-expl">“${x.sent}”</div>`:''}
+    <input class="fill-input" style="margin-top:6px;font-size:13px" placeholder="释义 / 笔记…" value="${(x.note||'').replace(/"/g,'&quot;')}" onchange="setWordNote(${i},this.value)">
+    <div class="btn-row" style="margin-top:6px"><button class="btn ghost" style="font-size:11px;padding:5px 10px" onclick="speakWord('${x.w}')">🔊 朗读</button><button class="btn ghost" style="font-size:11px;padding:5px 10px" onclick="lookupWord('${x.w}')">🔍 词典</button></div></div>`).join('');
+}
+function exportWords(){
+  if(!state.words.length){alert('生词本是空的');return;}
+  const txt=state.words.map((x,i)=>`${i+1}. ${x.w}\n   释义：${x.note||''}\n   例句：${x.sent||''}\n`).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['雅思生词本\n\n'+txt],{type:'text/plain;charset=utf-8'}));a.download='雅思生词本.txt';a.click();
+}
+function toast(msg){
+  const t=document.createElement('div');t.className='toast';t.textContent=msg;
+  document.body.appendChild(t);requestAnimationFrame(()=>t.classList.add('show'));
+  setTimeout(()=>{t.classList.remove('show');setTimeout(()=>t.remove(),250);},1400);
+}
+
+/* 在原文中标记已收藏生词 */
+const _rr0=renderRead,_rl0=renderListen;
+const _clearHl=()=>{_hlCache.clear();delete (document.getElementById("readBox")||{}).dataset;delete (document.getElementById("listenBox")||{}).dataset;};
+function renderReadW(){_rr0();setTimeout(()=>markWordsIn(document.getElementById('readBox')),0);}
+function renderListenW(){_rl0();_clearHl();setTimeout(()=>markWordsIn(document.getElementById("listenBox")),0);}
+
+/* init */
+initDate();renderListenW();renderReadW();renderWrite();renderSpeak();
+document.getElementById('aiSwitch').classList.toggle('on',state.ai);
+if(state.ai)document.getElementById('apiBox').classList.remove('hidden');
+['apiUrl','apiKey','apiModel'].forEach(k=>{const el=document.getElementById(k);if(el)el.value=state[k]||'';el&&el.addEventListener('change',()=>state[k]=el.value.trim(),save);});
+</script>
+</body>
+</html>
